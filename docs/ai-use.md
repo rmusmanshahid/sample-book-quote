@@ -148,3 +148,18 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - The "Too soon" message names the right date when today is near a month or year end.
 - A margin of 19.25 shows only the range message, and 32.25 only the decimal-place message.
 **Human review:** Decided that a field shows only one issue and that the margin allows one decimal place, and added both to SPEC §6, §8 and §11. Moved the range row above the decimal-place row so an out-of-range margin shows the range message first. Accepted the day without a leading zero, and asked about the engine stopping on a broken "today", which is only a safety check. Claude's first mutation run left four files changed by mistake; it restored them and ran the check again
+
+## 2026-12-15 · S2.2 Job form
+**Asked:** Build the job form from SPEC §7 with React Hook Form, sending the job about 250 ms after each change and using only the latest response.
+**Produced:**
+- `src/ui/JobForm.tsx` (fabric lines with Add and Remove, catalogue radio groups, number of books, date, notes, Clear job); `src/ui/formValues.ts` replaces `emptyJob.ts`.
+- `src/ui/QuoteScreen.tsx` keeps the catalogue, sends 250 ms after the last change, and uses only the newest request's answer.
+- Tests: six in `src/ui/QuoteScreen.test.tsx` with fake timers and held replies; `src/app/page.test.tsx` opening job has one empty line.
+- Empty fields sent as null and number boxes as numbers; `marginPercent` null until S3.4; book sizes show their swatch size.
+- A later success clears a load error; removing the only line is allowed; light mode only (dark block removed from `globals.css`). All agreed.
+- Line fields named "Fabric for line N" and "Colours for line N" under visible column headings, as in the wireframe.
+**Verify before trusting:**
+- Typing in a colours box sends one request after you stop, not one per key (browser Network tab).
+- Removing a middle line keeps the other lines' values in the right boxes.
+- "Clear job" empties every field, radios included, and the counter returns to 0 of 40.
+**Human review:** Agreed that the form opens with one empty line, that empty fields are sent as null, and that removing the only line is allowed. Decided the newest request controls the quote area, so a later success clears a load error, and kept the app in light mode to match the wireframes. Checked in the browser that the counter follows the fabric lines and that "Clear job" resets the form

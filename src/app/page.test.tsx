@@ -80,7 +80,7 @@ describe("screen shell", () => {
     ).toBeInTheDocument();
   });
 
-  it("fetches the catalogue, then sends the empty job", async () => {
+  it("fetches the catalogue, then sends the opening job with one empty line", async () => {
     const fetchMock = mockApi();
     render(<Home />);
     await screen.findByText("7 of 30 swatches");
@@ -91,7 +91,7 @@ describe("screen shell", () => {
     const init = (fetchMock.mock.calls[1] as unknown[])[1] as RequestInit;
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body as string)).toEqual({
-      fabricLines: [],
+      fabricLines: [{ fabricId: null, colours: null }],
       bookSizeId: null,
       coverTypeId: null,
       edgeFinishId: null,

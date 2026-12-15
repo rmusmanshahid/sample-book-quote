@@ -1,0 +1,244 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { QuoteRequest } from "@/contract/quote";
+import { QuoteScreen, SEND_DELAY_MS } from "./QuoteScreen";
+
+const catalogue = {
+  fabrics: [
+    { id: "plain-weave", name: "Plain weave" },
+    { id: "chenille", name: "Chenille" },
+    { id: "velvet", name: "Velvet" },
+  ],
+  bookSizes: [
+    { id: "small", name: "Small", swatchSize: "10 × 10 cm" },
+    { id: "medium", name: "Medium", swatchSize: "15 × 15 cm" },
+  ],
+  coverTypes: [
+    { id: "standard", name: "Standard" },
+    { id: "custom-print", name: "Custom print" },
+  ],
+  edgeFinishes: [
+    { id: "straight-cut", name: "Straight cut" },
+    { id: "pinked", name: "Pinked" },
+  ],
+  margin: { defaultPercent: 30, minPercent: 20, maxPercent: 50 },
+  minimumLeadDays: 7,
+};
+
+const openingJob = {
+  fabricLines: [{ fabricId: null, colours: null }],
+  bookSizeId: null,
+  coverTypeId: null,
+  edgeFinishId: null,
+  numberOfBooks: null,
+  dateRequired: null,
+  notes: null,
+  marginPercent: null,
+};
+
+type QuoteCall = { job: QuoteRequest; reply: (distinctSwatches: number) => void };
+
+/**
+ * A mock of the two APIs. The quote API's counter is the sum of the colours
+ * sent, so the screen can only show it by reading the response. With
+ * `holdReplies`, each answer waits until the test calls `reply`.
+ */
+function mockApi({ holdReplies = false } = {}) {
+  const quoteCalls: QuoteCall[] = [];
+  globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/catalogue") {
+      return { status: 200, json: async () => catalogue };
+    }
+    const job = JSON.parse(init?.body as string) as QuoteRequest;
+    return new Promise((resolve) => {
+      const reply = (distinctSwatches: number) =>
+        resolve({
+          status: 200,
+          json: async () => ({
+            valid: false,
+            summary: { distinctSwatches, bookCapacity: 40 },
+            issues: [
+              { field: "fabricLines", rule: "B1", kind: "missing", message: "Add a fabric and its colours." },
+            ],
+          }),
+        });
+      quoteCalls.push({ job, reply });
+      if (!holdReplies) {
+        reply((job.fabricLines ?? []).reduce((sum, line) => sum + (line.colours ?? 0), 0));
+      }
+    });
+  }) as unknown as typeof fetch;
+  return quoteCalls;
+}
+
+const sentJobs = (calls: QuoteCall[]) => calls.map((call) => call.job);
+const lastSent = (calls: QuoteCall[]) => calls[calls.length - 1].job;
+
+function wait(ms: number) {
+  act(() => {
+    jest.advanceTimersByTime(ms);
+  });
+}
+
+const change = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+const choose = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+  Reflect.deleteProperty(globalThis, "fetch");
+});
+
+describe("job form", () => {
+  it("opens with one empty fabric line, nothing chosen and empty boxes", async () => {
+    const calls = mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+
+    expect(screen.getByLabelText("Fabric for line 1")).toHaveValue("");
+    expect(screen.getByLabelText("Colours for line 1")).toHaveValue(null);
+    expect(screen.queryByLabelText("Fabric for line 2")).not.toBeInTheDocument();
+
+    const bookSize = screen.getByRole("group", { name: "Book size" });
+    expect(within(bookSize).getAllByRole("radio").map((radio) => radio.getAttribute("value"))).toEqual([
+      "small",
+      "medium",
+    ]);
+    expect(within(bookSize).getByRole("radio", { name: "Medium (15 × 15 cm)" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Custom print" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Pinked" })).toBeInTheDocument();
+    for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
+
+    expect(screen.getByLabelText("Number of books")).toHaveValue(null);
+    expect(screen.getByLabelText("Date required")).toHaveValue("");
+    expect(screen.getByLabelText("Notes")).toHaveValue("");
+
+    wait(SEND_DELAY_MS);
+    expect(sentJobs(calls)).toEqual([openingJob]);
+  });
+
+  it("sends the job in the SPEC §5 request shape after a change", async () => {
+    const calls = mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+
+    change("Fabric for line 1", "velvet");
+    change("Colours for line 1", "8");
+    choose("Medium (15 × 15 cm)");
+    choose("Standard");
+    choose("Pinked");
+    change("Number of books", "100");
+    change("Date required", "2027-01-15");
+    change("Notes", "Logo on the spine");
+    wait(SEND_DELAY_MS);
+
+    expect(sentJobs(calls)).toHaveLength(2);
+    expect(lastSent(calls)).toEqual({
+      fabricLines: [{ fabricId: "velvet", colours: 8 }],
+      bookSizeId: "medium",
+      coverTypeId: "standard",
+      edgeFinishId: "pinked",
+      numberOfBooks: 100,
+      dateRequired: "2027-01-15",
+      notes: "Logo on the spine",
+      marginPercent: null,
+    });
+    expect(await screen.findByText("8 of 40 swatches")).toBeInTheDocument();
+  });
+
+  it("waits for a pause in typing and sends one request", async () => {
+    const calls = mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+
+    change("Colours for line 1", "1");
+    wait(100);
+    change("Colours for line 1", "12");
+    wait(SEND_DELAY_MS - 1);
+    expect(sentJobs(calls)).toHaveLength(1);
+
+    wait(1);
+    expect(sentJobs(calls)).toHaveLength(2);
+    expect(lastSent(calls).fabricLines).toEqual([{ fabricId: null, colours: 12 }]);
+  });
+
+  it("ignores a late answer to an older request", async () => {
+    const calls = mockApi({ holdReplies: true });
+    render(<QuoteScreen />);
+    await screen.findByLabelText("Fabric for line 1");
+    calls[0].reply(0);
+    await screen.findByText("0 of 40 swatches");
+
+    change("Colours for line 1", "5");
+    wait(SEND_DELAY_MS);
+    change("Colours for line 1", "12");
+    wait(SEND_DELAY_MS);
+    expect(sentJobs(calls)).toHaveLength(3);
+
+    calls[2].reply(12);
+    expect(await screen.findByText("12 of 40 swatches")).toBeInTheDocument();
+
+    await act(async () => {
+      calls[1].reply(5);
+    });
+    expect(screen.getByText("12 of 40 swatches")).toBeInTheDocument();
+    expect(screen.queryByText("5 of 40 swatches")).not.toBeInTheDocument();
+  });
+
+  it("adds and removes fabric lines, and the counter follows the response", async () => {
+    const calls = mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
+    change("Fabric for line 1", "velvet");
+    change("Colours for line 1", "8");
+    change("Fabric for line 2", "chenille");
+    change("Colours for line 2", "6");
+    wait(SEND_DELAY_MS);
+    expect(await screen.findByText("14 of 40 swatches")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove line 1" }));
+    expect(screen.queryByLabelText("Fabric for line 2")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Fabric for line 1")).toHaveValue("chenille");
+    wait(SEND_DELAY_MS);
+    expect(lastSent(calls).fabricLines).toEqual([{ fabricId: "chenille", colours: 6 }]);
+    expect(await screen.findByText("6 of 40 swatches")).toBeInTheDocument();
+  });
+
+  it("restores the opening state on Clear job and sends the opening job", async () => {
+    const calls = mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+
+    change("Fabric for line 1", "velvet");
+    change("Colours for line 1", "8");
+    fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
+    choose("Small (10 × 10 cm)");
+    choose("Custom print");
+    choose("Straight cut");
+    change("Number of books", "50");
+    change("Date required", "2027-02-01");
+    change("Notes", "Rush if possible");
+    wait(SEND_DELAY_MS);
+    await screen.findByText("8 of 40 swatches");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear job" }));
+
+    expect(screen.getByLabelText("Fabric for line 1")).toHaveValue("");
+    expect(screen.getByLabelText("Colours for line 1")).toHaveValue(null);
+    expect(screen.queryByLabelText("Fabric for line 2")).not.toBeInTheDocument();
+    for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
+    expect(screen.getByLabelText("Number of books")).toHaveValue(null);
+    expect(screen.getByLabelText("Date required")).toHaveValue("");
+    expect(screen.getByLabelText("Notes")).toHaveValue("");
+
+    wait(SEND_DELAY_MS);
+    expect(lastSent(calls)).toEqual(openingJob);
+    expect(await screen.findByText("0 of 40 swatches")).toBeInTheDocument();
+  });
+});
