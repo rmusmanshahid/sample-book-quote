@@ -263,3 +263,13 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - A margin of 60 hides the figures but keeps the box, with the message beside it and under "Fix these first:".
 - Worked example 1 due 10 days away shows a rush charge of £101.49 and a total of £2,016.32.
 **Human review:** Agreed to the five recommended decisions for the margin box, the hours and the wording. Checked the screen locally with worked example 1 and some other examples, and the figures matched, including £1,884.39. Noticed that the margin box seemed to send before typing was finished. Claude measured it and found the same 250 ms delay as the other fields, but a part-typed margin like 4 is below the minimum and briefly showed the invalid state. Chose a longer delay of about 600 ms for the margin box only, updated SPEC line 269, and checked the fix locally.
+
+## 2026-12-15 · S3.5 Browser test (cut)
+**Asked:** Skip the Playwright browser test for lack of time; it is first in the backlog's cut order.
+**Produced:**
+- Nothing built: no Playwright dependency, config or test. The box stays unticked, and the backlog line notes the cut.
+- The plan before the cut: one flow in `e2e/quote.spec.ts` on its own port, with the date 30 days ahead.
+- What still covers the flow: the screen tests with a mocked API, and the headless Chrome checks against the real API during S3.4.
+**Verify before trusting:**
+- S3.6 on the live address is now the only end-to-end check of worked example 1 with the real API.
+**Human review:**
