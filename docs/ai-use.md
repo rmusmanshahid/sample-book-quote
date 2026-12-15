@@ -1,0 +1,37 @@
+# AI use during the build
+
+One entry per backlog task, appended to the end of this file by `/finish-task` once the task has passed its checks. Claude writes the first four lines of each entry. The human writes "Human review" after reading the diff and breaking the code under each new test. The planning and design prompts are kept separately in `AI_USAGE.md`.
+
+## Format
+
+```
+## YYYY-MM-DD · <task id> <task title>
+**Asked:** one sentence.
+**Produced:** the files created or changed, and every decision Claude made that the task did not specify.
+**Verify before trusting:** up to three things most worth checking by hand.
+**Human review:**
+```
+
+## Length limits
+
+- **Asked:** one sentence.
+- **Produced:** at most six short lines. Name files by path; group files that belong together. List every decision the task did not specify, one clause each.
+- **Verify before trusting:** at most three items, one line each.
+- **Human review:** Claude leaves it empty. The human writes one to three sentences: what was checked, and any mistake caught, or "none found".
+- A whole entry stays under 15 lines. Plain words, no tables.
+
+---
+
+## 2026-12-15 · S0.1 Repository and app
+**Asked:** Set up the Next.js app, tooling and SPEC §3 folders so lint, typecheck, test and build pass on the empty app.
+**Produced:**
+- From create-next-app 16.5.1: `package.json`, `tsconfig.json` (strict), `next.config.ts`, `.gitignore`, `src/app/`, `public/`; empty SPEC §3 folders with `.gitkeep`; `git init` on `main`.
+- `eslint.config.mjs` (screen import rule) with `eslint.config.test.ts` (9 cases through the ESLint CLI); `jest.config.mjs` (node by default, jsdom for `src/app/page.test.tsx` and `src/ui/**`); `jest.setup.ts` (jest-dom).
+- ESLint 9 and TypeScript 5.9 rather than the newest, to meet eslint-config-next's peer ranges; jest-dom added with approval.
+- `layout.tsx` prop type written out so `tsc --noEmit` passes before any build; the rule also blocks `import type` and relative paths; Playwright folders in `.gitignore`; no README or AGENTS.md.
+- Outside S0.1, at the human's request: commands moved to `.claude/skills/`, `docs/ai-use.md` created, `HEAD` dropped from `/finish-task` until the first commit.
+**Verify before trusting:**
+- A file in `src/ui/` importing `@/engine/x` fails `npm run lint` with `no-restricted-imports`.
+- Screen tests get jsdom only at `src/app/page.test.tsx` and under `src/ui/`; one placed elsewhere runs in node.
+- npm marks ESLint 9 as no longer supported: decide whether that is acceptable.
+**Human review:** Review the project setup, installed packages, configurations and manually checked some tests
