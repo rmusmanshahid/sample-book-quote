@@ -47,3 +47,14 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - `/next-task` now reports S0.3.
 - Every rule S0.2 lists appears in CLAUDE.md.
 **Human review:** Claude setup was already done before the setup one by myself so nothing to do in this step
+
+## 2026-12-15 · S0.3 Accounts
+**Asked:** Explain the steps for the human task, check the result, then tick it at the human's request.
+**Produced:**
+- Steps given for a public GitHub repository and a Vercel project deploying from `main`; the human did both.
+- Checked: https://sample-book-quote.vercel.app/ returns HTTP 200 with the default page; `main` matches `origin/main`.
+- `docs/BACKLOG.md`: S0.3 ticked by Claude, as asked.
+- Outside S0.3, at the human's request: `CLAUDE.md` gained a rule that suggested commit messages start with the task id and never mention ticking.
+**Verify before trusting:**
+- The Vercel project deploys from `main` (Vercel project settings, Git).
+**Human review:** setup the github repo, connected it with the project and push the main branch. imported the project in vercel and deployed it

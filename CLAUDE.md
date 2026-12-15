@@ -33,3 +33,4 @@ A single-screen prototype: a Pike Textiles designer enters a sample book job and
 - Every change comes with its tests; SPEC §8 lists them. Find elements by role and label. A test must fail when the behaviour it names is removed.
 - `/finish-task` appends its entry to `docs/ai-use.md` in the format at the top of that file, keeps it short, and leaves "Human review" for the human.
 - The human commits and pushes. `docs/SPEC.md` and the values in the three data files are read-only to you: if one looks wrong, say so and wait.
+- A suggested commit message is short, starts with the task id, and says what changed in the app or docs. It never mentions ticking a box or a task.
