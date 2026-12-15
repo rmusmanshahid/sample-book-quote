@@ -9,7 +9,7 @@ allowed-tools: Bash(npm run typecheck) Bash(npm run lint) Bash(npm test) Bash(np
 
 !`git status --short`
 
-!`git diff --stat`
+!`git diff --stat HEAD`
 
 ## Steps
 

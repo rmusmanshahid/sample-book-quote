@@ -35,3 +35,15 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - Screen tests get jsdom only at `src/app/page.test.tsx` and under `src/ui/`; one placed elsewhere runs in node.
 - npm marks ESLint 9 as no longer supported: decide whether that is acceptable.
 **Human review:** Review the project setup, installed packages, configurations and manually checked some tests
+
+## 2026-12-15 · S0.2 Working agreements for Claude Code
+**Asked:** Put CLAUDE.md, the spec, the backlog, `docs/ai-use.md` and the two commands in place so `/next-task` moves on to S0.3 or S1.1.
+**Produced:**
+- No new files: CLAUDE.md, `docs/SPEC.md` and `docs/BACKLOG.md` were already in place; `.claude/skills/` and `docs/ai-use.md` arrived with S0.1 (commit c48ef6f).
+- Length limits in `docs/ai-use.md` set by Claude, as nothing specified them.
+- `.claude/skills/finish-task/SKILL.md`: `HEAD` put back in `git diff --stat HEAD` now that a commit exists.
+- CLAUDE.md left as is: the engine import rule sits under "Gotchas", not "Always".
+**Verify before trusting:**
+- `/next-task` now reports S0.3.
+- Every rule S0.2 lists appears in CLAUDE.md.
+**Human review:** Claude setup was already done before the setup one by myself so nothing to do in this step
