@@ -284,3 +284,17 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 **Verify before trusting:**
 - The 10-day rush check depends on today's London date: 25 Dec is 10 days away only on 15 Dec.
 **Human review:** Pushed S3.4 and the S3.5 cut, and waited for CI to pass before Vercel deployed. Checked on the live address that worked example 1 shows £1,884.39, that a margin of 40 changes the price, and that a date 10 days away shows the rush charge and a total of £2,016.32. Claude ran the same checks in headless Chrome as a second check.
+
+## 2026-12-15 · S4.1 Documents and README
+**Asked:** Write the README once the human had added the planning documents and diagrams, linking every document.
+**Produced:**
+- `README.md`: what the app is, the live address and repo, run and test commands, folder structure, data files, a cost-change example, diagram and wireframe pictures, a task-to-document table (the human's draft), the documents with when each was written, and what is out of scope.
+- Pictures, at the human's request: `docs/diagrams/*.png` drawn from the Mermaid code and `docs/wireframes/*.png` taken from the HTML wireframes.
+- `docs/diagrams/*.md` given a heading and a mermaid fence so GitHub draws them; `docs/planning/requirments.md` renamed to `requirements.md`.
+- `docs/BACKLOG.md`: old S4.1 and S4.2 merged; manual checks and packaging removed; `AI_USAGE.md` stays in `docs/planning/`.
+- Decisions: Node.js 20.9 or later, Next.js 16's minimum; a carton rising from £12 to £15 as the example, checked in the engine on a copy of the data (total £1,911.39); a note that the worked-example tests fail after a real cost change.
+**Verify before trusting:**
+- The data files table against the three JSON files: it wrongly gave edge finishes a material cost until `/finish-task` caught it.
+- The pictures against the Mermaid code and HTML wireframes: they are copies and must be redrawn after any change.
+- The task-to-document table against the assessment's task list.
+**Human review:** Added the planning documents, diagrams and AI_USAGE.md, merged the documents and README into one task, and dropped the manual checks and packaging from the backlog.
