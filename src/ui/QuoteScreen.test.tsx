@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Issue, QuoteRequest, QuoteResponse } from "@/contract/quote";
 import { QuoteScreen, SEND_DELAY_MS } from "./QuoteScreen";
 
@@ -84,8 +84,17 @@ function wait(ms: number) {
   });
 }
 
+/** The element for a label; like a person, a test cannot use it while it is disabled. */
+function usable(label: string) {
+  const element = screen.getByLabelText(label);
+  if ((element as HTMLInputElement).disabled) throw new Error(`${label} is disabled`);
+  return element;
+}
+
 const change = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.change(usable(label), { target: { value } });
+
+const leave = (label: string) => fireEvent.blur(usable(label));
 
 const choose = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 
@@ -160,15 +169,19 @@ describe("job form", () => {
     render(<QuoteScreen />);
     await screen.findByText("0 of 40 swatches");
 
+    change("Fabric for line 1", "velvet");
+    wait(SEND_DELAY_MS);
+    expect(sentJobs(calls)).toHaveLength(2);
+
     change("Colours for line 1", "1");
     wait(100);
     change("Colours for line 1", "12");
     wait(SEND_DELAY_MS - 1);
-    expect(sentJobs(calls)).toHaveLength(1);
+    expect(sentJobs(calls)).toHaveLength(2);
 
     wait(1);
-    expect(sentJobs(calls)).toHaveLength(2);
-    expect(lastSent(calls).fabricLines).toEqual([{ fabricId: null, colours: 12 }]);
+    expect(sentJobs(calls)).toHaveLength(3);
+    expect(lastSent(calls).fabricLines).toEqual([{ fabricId: "velvet", colours: 12 }]);
   });
 
   it("ignores a late answer to an older request", async () => {
@@ -178,6 +191,7 @@ describe("job form", () => {
     calls[0].reply(0);
     await screen.findByText("0 of 40 swatches");
 
+    change("Fabric for line 1", "velvet");
     change("Colours for line 1", "5");
     wait(SEND_DELAY_MS);
     change("Colours for line 1", "12");
@@ -236,6 +250,7 @@ describe("job form", () => {
 
     expect(screen.getByLabelText("Fabric for line 1")).toHaveValue("");
     expect(screen.getByLabelText("Colours for line 1")).toHaveValue(null);
+    expect(screen.getByLabelText("Colours for line 1")).toBeDisabled();
     expect(screen.queryByLabelText("Fabric for line 2")).not.toBeInTheDocument();
     for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
     expect(screen.getByLabelText("Number of books")).toHaveValue(null);
@@ -318,10 +333,17 @@ describe("what is missing or wrong", () => {
     await screen.findByRole("list", { name: "To see a quote:" });
 
     fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
-    fireEvent.blur(screen.getByLabelText("Colours for line 1"));
-    fireEvent.blur(screen.getByLabelText("Colours for line 2"));
+    change("Fabric for line 1", "velvet");
+    change("Fabric for line 2", "chenille");
+    leave("Colours for line 1");
+    leave("Colours for line 2");
+    wait(SEND_DELAY_MS);
 
-    expect(screen.getByLabelText("Colours for line 2")).toHaveAccessibleDescription("Enter the number of colours.");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Colours for line 2")).toHaveAccessibleDescription(
+        "Enter the number of colours.",
+      ),
+    );
     expect(screen.getByLabelText("Colours for line 1")).not.toHaveAccessibleDescription();
   });
 
@@ -333,8 +355,12 @@ describe("what is missing or wrong", () => {
     const fabrics = screen.getByRole("group", { name: "Fabrics" });
     expect(fabrics).not.toHaveAccessibleDescription();
 
+    change("Fabric for line 1", "velvet");
     change("Colours for line 1", "45");
-    expect(fabrics).toHaveAccessibleDescription(capacity);
+    // The answer on screen is for the old lines, so nothing shows until the new one arrives.
+    expect(fabrics).not.toHaveAccessibleDescription();
+    wait(SEND_DELAY_MS);
+    await waitFor(() => expect(fabrics).toHaveAccessibleDescription(capacity));
     expect(within(fabrics).getByText(capacity)).toBeInTheDocument();
   });
 
@@ -372,12 +398,173 @@ describe("what is missing or wrong", () => {
     render(<QuoteScreen />);
     await screen.findByText("0 of 40 swatches");
     fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
+    change("Fabric for line 1", "velvet");
+    change("Fabric for line 2", "chenille");
 
     const controls = area("Job data").querySelectorAll<HTMLElement>("input, select, textarea, button");
     expect(controls.length).toBeGreaterThan(10);
     for (const control of controls) {
       expect(control).toHaveAccessibleName();
+      expect(control).toBeEnabled();
       expect(control.tabIndex).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+describe("messages follow the answer for the current values", () => {
+  const coloursField = "fabricLines.0.colours";
+  const wholeNumber = "The number of colours must be a whole number of at least 1.";
+
+  /** An answer about line 1's colours only, like the real API's B3. */
+  const coloursAnswer = (job: QuoteRequest): QuoteResponse => {
+    const colours = job.fabricLines?.[0]?.colours;
+    const issues =
+      colours === null
+        ? [issue(coloursField, "missing", "Enter the number of colours.")]
+        : colours === 0
+          ? [issue(coloursField, "invalid", wholeNumber)]
+          : [];
+    const summary = { distinctSwatches: 0, bookCapacity: 40 };
+    return issues.length > 0 ? { valid: false, summary, issues } : { valid: true, summary };
+  };
+
+  async function openWithHeldAnswers() {
+    const calls = mockApi({ holdReplies: true, respond: coloursAnswer });
+    render(<QuoteScreen />);
+    await screen.findByLabelText("Colours for line 1");
+    calls[0].reply(0);
+    await screen.findByRole("list", { name: "To see a quote:" });
+    change("Fabric for line 1", "velvet");
+    return calls;
+  }
+
+  it("does not flash the old missing message when an empty field is filled and left", async () => {
+    const calls = await openWithHeldAnswers();
+    const colours = screen.getByLabelText("Colours for line 1");
+
+    change("Colours for line 1", "8");
+    leave("Colours for line 1");
+    expect(colours).not.toHaveAccessibleDescription();
+
+    wait(SEND_DELAY_MS);
+    expect(colours).not.toHaveAccessibleDescription();
+
+    await act(async () => {
+      calls[1].reply(8);
+    });
+    await screen.findByText("No issues");
+    expect(colours).not.toHaveAccessibleDescription();
+  });
+
+  it("shows the missing message straight away when a field is left empty", async () => {
+    await openWithHeldAnswers();
+    leave("Colours for line 1");
+    expect(screen.getByLabelText("Colours for line 1")).toHaveAccessibleDescription(
+      "Enter the number of colours.",
+    );
+  });
+
+  it("shows the new answer's message for a changed field once it arrives", async () => {
+    const calls = await openWithHeldAnswers();
+    const colours = screen.getByLabelText("Colours for line 1");
+
+    change("Colours for line 1", "0");
+    expect(colours).not.toHaveAccessibleDescription();
+
+    wait(SEND_DELAY_MS);
+    calls[1].reply(0);
+    await waitFor(() => expect(colours).toHaveAccessibleDescription(wholeNumber));
+  });
+});
+
+describe("a line added with Add fabric", () => {
+  /** Like the real API: each line without a fabric or colours gets its missing message. */
+  const lineAnswer = (job: QuoteRequest): QuoteResponse => ({
+    valid: false,
+    summary: { distinctSwatches: 0, bookCapacity: 40 },
+    issues: (job.fabricLines ?? []).flatMap((line, index) => [
+      ...(line.fabricId === null ? [issue(`fabricLines.${index}.fabricId`, "missing", "Choose a fabric.")] : []),
+      ...(line.colours === null
+        ? [issue(`fabricLines.${index}.colours`, "missing", "Enter the number of colours.")]
+        : []),
+    ]),
+  });
+
+  async function openAndAddLine() {
+    const calls = mockApi({ respond: lineAnswer });
+    render(<QuoteScreen />);
+    await screen.findByRole("list", { name: "To see a quote:" });
+    fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
+    wait(SEND_DELAY_MS);
+    await waitFor(() => expect(calls).toHaveLength(2));
+    await act(async () => {});
+    return calls;
+  }
+
+  it("shows no messages until it is used", async () => {
+    await openAndAddLine();
+    for (const label of ["Fabric for line 1", "Colours for line 1", "Fabric for line 2", "Colours for line 2"]) {
+      expect(screen.getByLabelText(label)).not.toHaveAccessibleDescription();
+    }
+  });
+
+  it("keeps Colours quiet after a fabric is chosen, until Colours is left", async () => {
+    await openAndAddLine();
+    change("Fabric for line 2", "velvet");
+    leave("Fabric for line 2");
+    wait(SEND_DELAY_MS);
+    await act(async () => {});
+
+    expect(screen.getByLabelText("Fabric for line 2")).not.toHaveAccessibleDescription();
+    expect(screen.getByLabelText("Colours for line 2")).not.toHaveAccessibleDescription();
+
+    leave("Colours for line 2");
+    expect(screen.getByLabelText("Colours for line 2")).toHaveAccessibleDescription("Enter the number of colours.");
+  });
+});
+
+describe("the colours box", () => {
+  it("is disabled until its line has a fabric", async () => {
+    mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+    expect(screen.getByLabelText("Colours for line 1")).toBeDisabled();
+
+    change("Fabric for line 1", "velvet");
+    expect(screen.getByLabelText("Colours for line 1")).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
+    expect(screen.getByLabelText("Colours for line 2")).toBeDisabled();
+    expect(screen.getByLabelText("Colours for line 1")).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove line 1" }));
+    expect(screen.getByLabelText("Colours for line 1")).toBeDisabled();
+  });
+
+  it("belongs to a fabric that can be changed but not set back to none", async () => {
+    mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+    const fabric = screen.getByLabelText("Fabric for line 1");
+
+    expect(within(fabric).getByRole("option", { name: "Choose a fabric" })).toBeDisabled();
+    expect(within(fabric).getByRole("option", { name: "Velvet" })).toBeEnabled();
+  });
+});
+
+describe("the Remove button", () => {
+  it("is hidden while there is only one line", async () => {
+    mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+    expect(screen.queryByRole("button", { name: /^Remove line/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
+    expect(screen.getByRole("button", { name: "Remove line 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove line 2" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove line 2" }));
+    expect(screen.queryByRole("button", { name: /^Remove line/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Fabric for line 1")).toBeInTheDocument();
   });
 });

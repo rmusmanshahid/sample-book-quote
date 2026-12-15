@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { get, useFieldArray, useForm } from "react-hook-form";
+import { get, useFieldArray, useForm, useWatch } from "react-hook-form";
 import type { CatalogueOption, CatalogueResponse } from "@/contract/catalogue";
 import type { Issue, QuoteRequest, Summary } from "@/contract/quote";
 import { emptyLine, openingValues, toRequest, type FormValues } from "./formValues";
@@ -12,12 +12,14 @@ type Props = {
   summary: Summary | null;
   /** The latest response's issues; empty when it is valid. */
   issues: Issue[];
+  /** The job the latest response answers; null until one arrives. */
+  answeredJob: QuoteRequest | null;
   /** Called with the job after every change. */
   onJobChange: (job: QuoteRequest) => void;
 };
 
 const box =
-  "rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm aria-[invalid=true]:border-red-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600";
+  "rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm aria-[invalid=true]:border-red-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-neutral-100";
 const button =
   "rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600";
 const groupTitle = "mb-1.5 text-sm font-medium";
@@ -45,7 +47,7 @@ function FieldError({ field, message }: { field: string; message: string | undef
  * it checks nothing itself. A message from the API shows beside its field only
  * once the designer has used that field.
  */
-export function JobForm({ catalogue, summary, issues, onJobChange }: Props) {
+export function JobForm({ catalogue, summary, issues, answeredJob, onJobChange }: Props) {
   const {
     register,
     control,
@@ -65,13 +67,31 @@ export function JobForm({ catalogue, summary, issues, onJobChange }: Props) {
     [subscribe, getValues, onJobChange],
   );
 
-  // A field is used once the designer has changed it or moved out of it.
-  const used = (field: string) =>
-    anyMarked(get(touchedFields, field)) || anyMarked(get(dirtyFields, field));
+  // Re-render on every change, so each field can be compared with the answered job.
+  useWatch({ control });
+  const job = toRequest(getValues());
 
-  /** The message to show beside a field, if it has one and has been used. */
+  // A field is used once the designer has left it or entered something in it,
+  // so a line added by "Add fabric" stays quiet until it is used. The fabric
+  // list as a whole is used once any line is, or a line is added or removed.
+  const used = (field: string) =>
+    anyMarked(get(touchedFields, field)) ||
+    (field === "fabricLines"
+      ? anyMarked(get(dirtyFields, field))
+      : get(job, field) !== null && get(job, field) !== undefined);
+
+  // The latest answer is for the job as it was sent. Once a field's value has
+  // changed since, that answer's message for it is out of date and is held back
+  // until the next answer arrives.
+  const answered = (field: string) =>
+    answeredJob !== null &&
+    JSON.stringify(get(job, field)) === JSON.stringify(get(answeredJob, field));
+
+  /** The message to show beside a field: used, answered for its current value, and with an issue. */
   const errorFor = (field: string) =>
-    used(field) ? issues.find((issue) => issue.field === field)?.message : undefined;
+    used(field) && answered(field)
+      ? issues.find((issue) => issue.field === field)?.message
+      : undefined;
 
   /** Accessibility attributes that tie a field to its message. */
   const describedBy = (field: string) =>
@@ -123,6 +143,8 @@ export function JobForm({ catalogue, summary, issues, onJobChange }: Props) {
           {fields.map((field, index) => {
             const fabricField = `fabricLines.${index}.fabricId` as const;
             const coloursField = `fabricLines.${index}.colours` as const;
+            // Colours can be entered only once the line has a fabric.
+            const hasFabric = job.fabricLines?.[index]?.fabricId != null;
             return (
               <li key={field.id}>
                 <div className="grid grid-cols-[1fr_6rem_5rem] gap-2">
@@ -132,7 +154,10 @@ export function JobForm({ catalogue, summary, issues, onJobChange }: Props) {
                     {...describedBy(fabricField)}
                     {...register(fabricField)}
                   >
-                    <option value="">Choose a fabric</option>
+                    {/* Once a fabric is chosen it can be changed, not set back to none. */}
+                    <option value="" disabled>
+                      Choose a fabric
+                    </option>
                     {catalogue.fabrics.map((fabric) => (
                       <option key={fabric.id} value={fabric.id}>
                         {fabric.name}
@@ -142,18 +167,22 @@ export function JobForm({ catalogue, summary, issues, onJobChange }: Props) {
                   <input
                     type="number"
                     aria-label={`Colours for line ${index + 1}`}
+                    disabled={!hasFabric}
                     className={box}
                     {...describedBy(coloursField)}
                     {...register(coloursField)}
                   />
-                  <button
-                    type="button"
-                    aria-label={`Remove line ${index + 1}`}
-                    className={button}
-                    onClick={() => remove(index)}
-                  >
-                    Remove
-                  </button>
+                  {/* The last line cannot be removed; its column stays, so the boxes keep their width. */}
+                  {fields.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Remove line ${index + 1}`}
+                      className={button}
+                      onClick={() => remove(index)}
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
                 <FieldError field={fabricField} message={errorFor(fabricField)} />
                 <FieldError field={coloursField} message={errorFor(coloursField)} />

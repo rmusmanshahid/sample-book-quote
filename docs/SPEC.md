@@ -262,6 +262,7 @@ The layout follows the wireframes in `docs/wireframes/` (empty, invalid and vali
 - Number of books (number box) and date required (date box).
 - Notes (text area).
 - "Clear job" button, which resets the form to its opening state.
+- A line's colours box is disabled until a fabric is chosen on that line; a chosen fabric can be changed but not set back to none. The remove button is hidden while there is only one line.
 
 **Behaviour**
 - On load, fetch the catalogue, then send the empty job to the quote API.

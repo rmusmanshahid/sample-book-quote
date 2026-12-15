@@ -19,7 +19,9 @@ export const SEND_DELAY_MS = 250;
  */
 export function QuoteScreen() {
   const [catalogue, setCatalogue] = useState<CatalogueResponse | null>(null);
-  const [response, setResponse] = useState<QuoteResponse | null>(null);
+  // The latest answer, with the job it answers.
+  const [answer, setAnswer] = useState<{ job: QuoteRequest; response: QuoteResponse } | null>(null);
+  const response = answer?.response ?? null;
   const [loadFailed, setLoadFailed] = useState(false);
   // Each request gets the next number; only the latest one's answer is used.
   const latestRequest = useRef(0);
@@ -30,11 +32,11 @@ export function QuoteScreen() {
     try {
       const quote = await requestQuote(job);
       if (request !== latestRequest.current) return;
-      setResponse(quote);
+      setAnswer({ job, response: quote });
       setLoadFailed(false);
     } catch {
       if (request !== latestRequest.current) return;
-      setResponse(null);
+      setAnswer(null);
       setLoadFailed(true);
     }
   }, []);
@@ -80,6 +82,7 @@ export function QuoteScreen() {
               catalogue={catalogue}
               summary={response?.summary ?? null}
               issues={response && !response.valid ? response.issues : []}
+              answeredJob={answer?.job ?? null}
               onJobChange={sendSoon}
             />
           )}

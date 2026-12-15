@@ -177,3 +177,18 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - Tabbing through the empty form shows each "missing" message as you leave its field, and "Clear job" hides them all again.
 - After removing a middle line, the messages stay with the right lines.
 **Human review:** Decided that a field counts as used once it is changed or left, and that the fabric-list message shows once any line is used. Kept "Fix these first:" above "To see a quote:" as in the wireframe, and listed repeated messages once in the quote area. Checked the invalid state in the browser against the wireframe, with messages beside the right fields and "Clear job" hiding them again
+
+## 2026-12-15 · S2.3 Showing what is missing or wrong (follow-up fixes)
+**Asked:** Fix the form issues the human found after S2.3: a message flashing after a field is filled, messages on newly added lines, colours entered before a fabric, and removing the only line.
+**Produced:**
+- `src/ui/QuoteScreen.tsx` keeps the job each answer belongs to; `src/ui/JobForm.tsx` shows a field's message only while its value still matches that job.
+- "Used" now means left or filled in, so a line added with "Add fabric" stays quiet; the fabric-list message keeps its own rule.
+- Colours disabled until its line has a fabric; "Choose a fabric" cannot be picked again once a fabric is chosen, so a disabled box never holds a number.
+- Remove hidden while there is one line, its column kept so the boxes keep their width; reverses the S2.2 decision to allow removing the only line.
+- Tests: eight new in `src/ui/QuoteScreen.test.tsx`; the helpers refuse to type into or leave a disabled box, so six tests now choose a fabric first.
+- Empty-state wireframe updated to match; repeated fabrics stay with the API (B2), as the human decided.
+**Verify before trusting:**
+- Filling an empty box and leaving it shows no message at any point.
+- After "Add fabric", the new line shows no messages until one of its boxes is left or filled.
+- Line 1's Colours box stays disabled until a fabric is chosen, including after "Clear job".
+**Human review:** Found by hand that a message flashed after filling a field, that new lines showed errors straight away, that colours could be entered before a fabric, and that the only line could be removed. Chose to keep repeated-fabric checking in the API instead of filtering the dropdowns. Asked for Colours to stay disabled until a fabric is chosen and for Remove to be hidden on a single line, and added both to the SPEC. Checked each fix locally in the browser. No other mistakes found.
