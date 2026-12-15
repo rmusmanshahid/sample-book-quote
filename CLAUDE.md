@@ -29,7 +29,7 @@ A single-screen prototype: a Pike Textiles designer enters a sample book job and
 
 - The screen does no rule checking and no price arithmetic. Everything it shows comes from the two APIs.
 - `GET /api/catalogue` returns display fields only: never a cost, time, rate or handling rating.
-- Money is whole pence. All arithmetic uses decimal.js, built directly from the job and data values. Rounding happens only in `roundPence`, half up, with the mode passed explicitly.
+- Money is whole pence. All arithmetic uses decimal.js, built directly from the job and data values. Money is rounded only in `roundPence`, half up, with the mode passed explicitly; the only other rounding is the carton count, rounded up (SPEC §6 step 9).
 - Rule messages, field paths and kinds match the table in SPEC §6 exactly.
 - Every change comes with its tests; SPEC §8 lists them. Find elements by role and label. A test must fail when the behaviour it names is removed.
 - A screen change is also checked in a real browser against `npm run dev` before the task is finished: tests alone have missed problems a person sees.

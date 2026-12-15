@@ -29,11 +29,18 @@ describe("quoteJob", () => {
     expect(!result.valid && result.issues[0]).toEqual(b1NoLines);
   });
 
-  it("returns valid with the summary only for a job with no issues", () => {
+  it("returns the summary and the quote for a job with no issues", () => {
     expect(quoteJob(exampleJob, data, testToday)).toEqual({
       valid: true,
       summary: { distinctSwatches: 18, bookCapacity: 40 },
+      quote: expect.objectContaining({ basePrice: 136645, total: 188439 }),
     });
+  });
+
+  it("uses the today it is given for the rush charge", () => {
+    // Due 2026-12-30: 10 days after 2026-12-20, so worked example 2.
+    const result = quoteJob(exampleJob, data, "2026-12-20");
+    expect(result.valid && result.quote).toMatchObject({ rushCharge: 10149, total: 201632 });
   });
 
   it("uses the today it is given for the date rule", () => {

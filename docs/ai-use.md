@@ -233,3 +233,18 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - The rush charge is taken from the rounded worker cost, and fabric is rounded once on the sum over the lines, not per line.
 - Only the test copy of the data shows fabric reaching the base price, since every real fabric costs 0.
 **Human review:** Approve the five recommended decisions: the breakdown carries the complexity, time cost multiplies before dividing by 60, an extra rounding test tells half up apart from half to even, a test gives two fabrics a cost in a copy of the data, and a missing field throws an error. Asked Claude to run five more jobs against values worked out by hand, and all of them matched. Also worked through some examples myself from SPEC §6 and the data files and got the same results.
+
+## 2026-12-15 · S3.3 The quote in the engine and the API
+**Asked:** Add `buildQuote` for SPEC §6 steps 7 to 10 and return the full quote from `quoteJob` and `POST /api/quote` when a job has no issues.
+**Produced:**
+- `src/engine/buildQuote.ts` and `buildQuote.test.ts` (8 tests); `quoteJob.ts` returns the quote; `contract/quote.ts` makes `quote` required on a valid response.
+- Cartons rounded up with decimal.js `ceil()`, the one rounding outside `roundPence`; SPEC line 178 (edited by the human) and CLAUDE.md line 32 (at the human's request) now say so.
+- `required` and `byId` moved from `basePrice.ts` to `src/engine/lookup.ts` so both costing files share them.
+- Tests beyond the task: a margin of 40, the default read from the rules data, half a penny on the price per book, and `quoteJob` using its today for the rush charge.
+- `route.test.ts` checks the full SPEC §5 valid shape; the two valid mocks in `QuoteScreen.test.tsx` carry worked example 1's quote, and the screen is unchanged.
+- At the human's request, ran six more jobs against quotes worked out by hand; all 48 values matched, and the scratch file was deleted.
+**Verify before trusting:**
+- Curl with worked example 1 (date 2027-01-15) returns a total of 188439 and the SPEC §5 body, field for field.
+- Job B from the hand check (large, standard, straight cut, 20 books, leather 30, due 2026-12-25, default margin) gives a total of 52745.
+- 16 large books give exactly 2 cartons, not 3.
+**Human review:** Agreed to the four recommended decisions: cartons rounded up outside roundPence, worked example 1's quote in the two screen-test mocks, the shared lookup helpers, and 2027-01-15 as the curl date. Asked for the carton rounding to be written down, so edited SPEC line 178 and had Claude make the matching change to CLAUDE.md. Asked Claude to run six more jobs against quotes worked out by hand, and all of them matched. Also worked through some examples myself and got the same results.

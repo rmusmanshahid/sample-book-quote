@@ -34,11 +34,30 @@ describe("POST /api/quote", () => {
     });
   });
 
-  it("returns valid with the summary for worked example 1", async () => {
+  it("returns the valid shape with the summary and the quote for worked example 1", async () => {
     const response = await postJob(exampleJob);
+    expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       valid: true,
       summary: { distinctSwatches: 18, bookCapacity: 40 },
+      quote: {
+        complexity: { band: "medium", reason: "18 distinct swatches; hardest fabric rating: moderate" },
+        materials: 43000,
+        fabric: 0,
+        workerMinutes: 1691.5,
+        workerCost: 50745,
+        machineMinutes: 858,
+        machineCost: 42900,
+        rushCharge: 0,
+        basePrice: 136645,
+        marginPercent: 30,
+        margin: 40994,
+        price: 177639,
+        pricePerBook: 1776,
+        cartons: 9,
+        shipping: 10800,
+        total: 188439,
+      },
     });
   });
 

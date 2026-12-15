@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { Issue, QuoteRequest, QuoteResponse } from "@/contract/quote";
+import type { Issue, Quote, QuoteRequest, QuoteResponse } from "@/contract/quote";
 import { QuoteScreen, SEND_DELAY_MS } from "./QuoteScreen";
 
 const catalogue = {
@@ -22,6 +22,26 @@ const catalogue = {
   ],
   margin: { defaultPercent: 30, minPercent: 20, maxPercent: 50 },
   minimumLeadDays: 7,
+};
+
+// Worked example 1 as the API returns it (SPEC §5).
+const exampleQuote: Quote = {
+  complexity: { band: "medium", reason: "18 distinct swatches; hardest fabric rating: moderate" },
+  materials: 43000,
+  fabric: 0,
+  workerMinutes: 1691.5,
+  workerCost: 50745,
+  machineMinutes: 858,
+  machineCost: 42900,
+  rushCharge: 0,
+  basePrice: 136645,
+  marginPercent: 30,
+  margin: 40994,
+  price: 177639,
+  pricePerBook: 1776,
+  cartons: 9,
+  shipping: 10800,
+  total: 188439,
 };
 
 const openingJob = {
@@ -387,7 +407,13 @@ describe("what is missing or wrong", () => {
   });
 
   it('shows "No issues" in the quote area for a valid response', async () => {
-    mockApi({ respond: () => ({ valid: true, summary: { distinctSwatches: 18, bookCapacity: 40 } }) });
+    mockApi({
+      respond: () => ({
+        valid: true,
+        summary: { distinctSwatches: 18, bookCapacity: 40 },
+        quote: exampleQuote,
+      }),
+    });
     render(<QuoteScreen />);
     expect(await within(area("Proposed quote")).findByText("No issues")).toBeInTheDocument();
     expect(within(area("Proposed quote")).queryByRole("list")).not.toBeInTheDocument();
@@ -425,7 +451,7 @@ describe("messages follow the answer for the current values", () => {
           ? [issue(coloursField, "invalid", wholeNumber)]
           : [];
     const summary = { distinctSwatches: 0, bookCapacity: 40 };
-    return issues.length > 0 ? { valid: false, summary, issues } : { valid: true, summary };
+    return issues.length > 0 ? { valid: false, summary, issues } : { valid: true, summary, quote: exampleQuote };
   };
 
   async function openWithHeldAnswers() {

@@ -66,8 +66,7 @@ export type InvalidQuoteResponse = {
 export type ValidQuoteResponse = {
   valid: true;
   summary: Summary;
-  /** Optional until S3.3 adds the quote to the engine. */
-  quote?: Quote;
+  quote: Quote;
 };
 
 export type QuoteResponse = InvalidQuoteResponse | ValidQuoteResponse;

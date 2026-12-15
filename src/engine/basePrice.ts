@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import type { Quote } from "@/contract/quote";
 import { calculateComplexity } from "./complexity";
 import { daysBetween } from "./dates";
+import { byId, required } from "./lookup";
 import { roundPence } from "./money";
 import { countDistinctSwatches } from "./swatches";
 import type { CalendarDate, Data, Job } from "./types";
@@ -28,22 +29,6 @@ type Timed = { setup: Time; run: Time };
 type Time = { workerMinutes: number; machineMinutes: number };
 
 const MINUTES_PER_HOUR = 60;
-
-/** Called only for a job that passes every rule, so no field it needs is null. */
-function required<Value>(value: Value | null, field: string): Value {
-  if (value === null) {
-    throw new Error(`The job has no ${field}.`);
-  }
-  return value;
-}
-
-function byId<Option extends { id: string }>(options: Option[], id: string): Option {
-  const option = options.find((candidate) => candidate.id === id);
-  if (!option) {
-    throw new Error(`"${id}" is not in the catalogue.`);
-  }
-  return option;
-}
 
 /** A step timed by itself, or by the edge finish or cover type on the job. */
 function timesFor(step: Step, edgeFinish: Timed, coverType: Timed): Timed {

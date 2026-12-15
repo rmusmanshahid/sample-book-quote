@@ -175,7 +175,7 @@ A body that is not JSON, or has fields of the wrong type, returns HTTP 400 with 
 - `calculateBasePrice(job, data, today)`: returns the cost breakdown
 - `buildQuote(job, breakdown, data)`: adds margin and shipping
 - `quoteJob(job, data, today)`: the single entry point. Always returns the summary; returns issues if there are any, otherwise the quote.
-- `roundPence(value)`: the only place rounding happens
+- `roundPence(value)`: the only place an amount of money is rounded. The one other rounding is the number of cartons in step 9, which is rounded up to a whole carton.
 
 ### Distinct swatches
 The sum of `colours` over all fabric lines. A line whose colours value is missing or not a whole number of at least 1 counts as zero.
