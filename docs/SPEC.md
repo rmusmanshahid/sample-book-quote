@@ -182,6 +182,7 @@ The sum of `colours` over all fabric lines. A line whose colours value is missin
 
 ### Configuration rules
 `kind` is `missing` when nothing has been entered and `invalid` when the entry is wrong.
+Each field gets at most one issue. When more than one check fails on the same field, only the first matching row in this table applies.
 
 | Rule | Check | Field | Kind and message |
 |---|---|---|---|
@@ -200,6 +201,7 @@ The sum of `colours` over all fabric lines. A line whose colours value is missin
 | B7 | Date required is not a real date in the form YYYY-MM-DD | `dateRequired` | invalid: "Enter a valid date." |
 | B7 | Date required is fewer than the minimum lead days after today | `dateRequired` | invalid: "Too soon. The earliest possible date is {date}." with the date as, for example, 22 Dec 2026 |
 | B8 | Margin is outside the allowed range | `marginPercent` | invalid: "The margin must be between {min}% and {max}%." |
+| B8 | Margin has more than one decimal place | `marginPercent` | invalid: "The margin can have at most one decimal place." |
 
 Days are whole calendar days between today and the date required.
 
@@ -275,7 +277,7 @@ The layout follows the wireframes in `docs/wireframes/` (empty, invalid and vali
 
 ## 8. Tests
 **Engine**
-- Each rule: a passing case and a failing case, with the edges: 40 and 41 swatches; 6, 7, 14 and 15 days; margins of 19, 20, 50 and 51.
+- Each rule: a passing case and a failing case, with the edges: 40 and 41 swatches; 6, 7, 14 and 15 days; margins of 19, 20, 50 and 51; 32.5 passes and 32.25 fails.
 - A repeated fabric, a missing colours value on the second of three lines (path `fabricLines.1.colours`), and unknown ids.
 - Complexity: all nine cells of the table, and the group edges at 12, 13, 24 and 25.
 - Both worked examples, with every value in the tables above.
@@ -331,7 +333,7 @@ Logging in; saving or sending quotes; a customer-facing quote; a screen for edit
 | B5 | The number of sample books must be a whole number of at least 1. |
 | B6 | The designer must choose a book size, a cover type and an edge finish. None is selected in advance. |
 | B7 | The date required must be at least the minimum lead time from today. If it is sooner, the system shows the earliest possible date. |
-| B8 | The margin can only be set within the allowed range. |
+| B8 | The margin can only be set within the allowed range, to at most one decimal place. |
 | B9 | While any entry is missing or invalid, the system shows no quote. |
 | B10 | An invalid entry shows a message beside its field saying what is wrong and what is allowed. |
 | B11 | In place of the quote, the system lists what is still missing or invalid. |

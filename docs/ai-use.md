@@ -133,3 +133,18 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 **Verify before trusting:**
 - Vercel's production deployment is the latest commit on `main` once 9f86f8e is pushed.
 **Human review:** Pushed to main and opened the live address, where the page shows "0 of 40 swatches". Checked /api/catalogue on the live address and it returns the choices with no costs. Claude ran the same checks as a second check. No mistakes found.
+
+## 2026-12-15 · S2.1 Configuration rules
+**Asked:** Write one function per rule B1 to B8 exactly as SPEC §6, run them all in `validateJob`, and have `quoteJob` return every issue.
+**Produced:**
+- `src/engine/rules.ts` (B1 to B8), `validateJob.ts` and `dates.ts`; `quoteJob.ts` returns every issue, or `valid: true` with the summary only.
+- Tests: `rules.test.ts`, `validateJob.test.ts`, `dates.test.ts`; `quoteJob.test.ts`, `route.test.ts` and `test-jobs.ts` (worked example 1, today fixed at 15 Dec 2026) updated.
+- Issues follow the form order, B6 before B5; B2 skips fabrics not in the catalogue and leaves them to B1.
+- Dates worked out in UTC; month names from a fixed list; no leading zero on the day; day counts with decimal.js.
+- A "today" that is not a real date stops the engine with an error; the route test fixes today with `jest.mock`.
+- SPEC: one issue per field and a one-decimal margin row, added by the human from Claude's proposed wording.
+**Verify before trusting:**
+- Each message in `rules.ts` matches the SPEC §6 table word for word.
+- The "Too soon" message names the right date when today is near a month or year end.
+- A margin of 19.25 shows only the range message, and 32.25 only the decimal-place message.
+**Human review:** Decided that a field shows only one issue and that the margin allows one decimal place, and added both to SPEC §6, §8 and §11. Moved the range row above the decimal-place row so an out-of-range margin shows the range message first. Accepted the day without a leading zero, and asked about the engine stopping on a broken "today", which is only a safety check. Claude's first mutation run left four files changed by mistake; it restored them and ran the check again
