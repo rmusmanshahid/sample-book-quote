@@ -1,0 +1,29 @@
+{
+  "fabrics": [
+    { "id": "plain-weave", "name": "Plain weave", "handling": "easy", "costPerMetrePence": 0 },
+    { "id": "linen-blend", "name": "Linen blend", "handling": "easy", "costPerMetrePence": 0 },
+    { "id": "chenille", "name": "Chenille", "handling": "moderate", "costPerMetrePence": 0 },
+    { "id": "velvet", "name": "Velvet", "handling": "moderate", "costPerMetrePence": 0 },
+    { "id": "boucle", "name": "Bouclé", "handling": "hard", "costPerMetrePence": 0 },
+    { "id": "leather", "name": "Leather", "handling": "hard", "costPerMetrePence": 0 }
+  ],
+  "bookSizes": [
+    { "id": "small", "name": "Small", "swatchSize": "10 × 10 cm", "baseMaterialPence": 150, "fabricPerSwatchMetres": 0.01, "booksPerCarton": 16 },
+    { "id": "medium", "name": "Medium", "swatchSize": "15 × 15 cm", "baseMaterialPence": 220, "fabricPerSwatchMetres": 0.02, "booksPerCarton": 12 },
+    { "id": "large", "name": "Large", "swatchSize": "20 × 20 cm", "baseMaterialPence": 300, "fabricPerSwatchMetres": 0.03, "booksPerCarton": 8 }
+  ],
+  "coverTypes": [
+    { "id": "standard", "name": "Standard", "materialPence": 120,
+      "setup": { "workerMinutes": 10, "machineMinutes": 0 }, "run": { "workerMinutes": 2, "machineMinutes": 0 } },
+    { "id": "custom-print", "name": "Custom print", "materialPence": 280,
+      "setup": { "workerMinutes": 30, "machineMinutes": 0 }, "run": { "workerMinutes": 5, "machineMinutes": 0 } }
+  ],
+  "edgeFinishes": [
+    { "id": "straight-cut", "name": "Straight cut",
+      "setup": { "workerMinutes": 0, "machineMinutes": 0 }, "run": { "workerMinutes": 0, "machineMinutes": 0 } },
+    { "id": "pinked", "name": "Pinked",
+      "setup": { "workerMinutes": 10, "machineMinutes": 10 }, "run": { "workerMinutes": 0.1, "machineMinutes": 0.2 } },
+    { "id": "overlocked", "name": "Overlocked",
+      "setup": { "workerMinutes": 15, "machineMinutes": 15 }, "run": { "workerMinutes": 0.5, "machineMinutes": 0.5 } }
+  ]
+}

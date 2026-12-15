@@ -58,3 +58,16 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 **Verify before trusting:**
 - The Vercel project deploys from `main` (Vercel project settings, Git).
 **Human review:** setup the github repo, connected it with the project and push the main branch. imported the project in vercel and deployed it
+
+## 2026-12-15 · S1.1 Data files, schemas and loader
+**Asked:** Add the three data files from SPEC §4, their Zod schemas and a loader that checks them once and holds them in memory.
+**Produced:**
+- `src/data/catalogue.json`, `costing-data.json`, `rules.json`: extracted by script from SPEC §4, values unchanged.
+- `src/data/schemas.ts`: the three named checks, plus whole pence and percentages, no negative minutes, known handling ratings and bands; inferred types exported.
+- `src/data/loader.ts`: `parseData` throws one error listing each file and field path; `data` is built when the module is first imported (agreed with the human), with no `instrumentation.ts`.
+- `src/data/loader.test.ts`: 7 tests, adding one each for the three named checks and a repeated production step id; `src/data/.gitkeep` removed.
+**Verify before trusting:**
+- Nothing imports the loader yet, so a bad file stopping the app is unproven until S1.3.
+- `bandTable` rows are checked by custom messages, not Zod's own, so the errors read plainly.
+**Human review:** Read the diff and compared the three JSON files with SPEC §4. Broke the repeated-id and bandTable checks in schemas.ts and saw their tests
+  fail. No mistakes found.

@@ -1,0 +1,15 @@
+{
+  "bookCapacity": 40,
+  "leadTimeDays": { "minimum": 7, "standard": 15 },
+  "rushPercentOfWorkerCost": 20,
+  "margin": { "defaultPercent": 30, "minPercent": 20, "maxPercent": 50 },
+  "complexity": {
+    "swatchGroups": [ { "id": "few", "max": 12 }, { "id": "some", "max": 24 }, { "id": "many", "max": null } ],
+    "bandTable": {
+      "few":  { "easy": "low",    "moderate": "low",    "hard": "medium" },
+      "some": { "easy": "low",    "moderate": "medium", "hard": "high" },
+      "many": { "easy": "medium", "moderate": "high",   "hard": "high" }
+    },
+    "runTimeIncreasePercent": { "low": 0, "medium": 15, "high": 30 }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "rates": { "workerPencePerHour": 1800, "machinePencePerHour": 3000 },
+  "labelPencePerSwatch": 5,
+  "cartonPence": 1200,
+  "productionSteps": [
+    { "id": "cutting", "name": "Cutting swatches", "per": "swatch", "timeFrom": "step",
+      "setup": { "workerMinutes": 20, "machineMinutes": 20 }, "run": { "workerMinutes": 0.2, "machineMinutes": 0.2 } },
+    { "id": "edge-finishing", "name": "Edge finishing", "per": "swatch", "timeFrom": "edgeFinish" },
+    { "id": "labelling", "name": "Labelling", "per": "swatch", "timeFrom": "step",
+      "setup": { "workerMinutes": 10, "machineMinutes": 0 }, "run": { "workerMinutes": 0.15, "machineMinutes": 0 } },
+    { "id": "assembling", "name": "Assembling and binding", "per": "book", "timeFrom": "step",
+      "setup": { "workerMinutes": 15, "machineMinutes": 0 }, "run": { "workerMinutes": 3, "machineMinutes": 0 } },
+    { "id": "cover-making", "name": "Making the cover", "per": "book", "timeFrom": "coverType" },
+    { "id": "checking-packing", "name": "Checking and packing", "per": "book", "timeFrom": "step",
+      "setup": { "workerMinutes": 5, "machineMinutes": 0 }, "run": { "workerMinutes": 1, "machineMinutes": 0 } }
+  ]
+}
