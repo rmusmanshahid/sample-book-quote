@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import type { QuoteRequest } from "@/contract/quote";
+import type { Issue, QuoteRequest, QuoteResponse } from "@/contract/quote";
 import { QuoteScreen, SEND_DELAY_MS } from "./QuoteScreen";
 
 const catalogue = {
@@ -40,9 +40,13 @@ type QuoteCall = { job: QuoteRequest; reply: (distinctSwatches: number) => void 
 /**
  * A mock of the two APIs. The quote API's counter is the sum of the colours
  * sent, so the screen can only show it by reading the response. With
- * `holdReplies`, each answer waits until the test calls `reply`.
+ * `holdReplies`, each answer waits until the test calls `reply`. `respond`
+ * replaces the answer's body.
  */
-function mockApi({ holdReplies = false } = {}) {
+function mockApi({
+  holdReplies = false,
+  respond,
+}: { holdReplies?: boolean; respond?: (job: QuoteRequest) => QuoteResponse } = {}) {
   const quoteCalls: QuoteCall[] = [];
   globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/catalogue") {
@@ -53,13 +57,14 @@ function mockApi({ holdReplies = false } = {}) {
       const reply = (distinctSwatches: number) =>
         resolve({
           status: 200,
-          json: async () => ({
-            valid: false,
-            summary: { distinctSwatches, bookCapacity: 40 },
-            issues: [
-              { field: "fabricLines", rule: "B1", kind: "missing", message: "Add a fabric and its colours." },
-            ],
-          }),
+          json: async () =>
+            respond?.(job) ?? {
+              valid: false,
+              summary: { distinctSwatches, bookCapacity: 40 },
+              issues: [
+                { field: "fabricLines", rule: "B1", kind: "missing", message: "Add a fabric and its colours." },
+              ],
+            },
         });
       quoteCalls.push({ job, reply });
       if (!holdReplies) {
@@ -240,5 +245,139 @@ describe("job form", () => {
     wait(SEND_DELAY_MS);
     expect(lastSent(calls)).toEqual(openingJob);
     expect(await screen.findByText("0 of 40 swatches")).toBeInTheDocument();
+  });
+});
+
+const issue = (field: string, kind: Issue["kind"], message: string): Issue => ({
+  field,
+  rule: "B1",
+  kind,
+  message,
+});
+
+/** What the real API answers for the opening job. */
+const openingIssues = [
+  issue("fabricLines.0.fabricId", "missing", "Choose a fabric."),
+  issue("fabricLines.0.colours", "missing", "Enter the number of colours."),
+  issue("bookSizeId", "missing", "Choose a book size."),
+  issue("coverTypeId", "missing", "Choose a cover type."),
+  issue("edgeFinishId", "missing", "Choose an edge finish."),
+  issue("numberOfBooks", "missing", "Enter the number of books."),
+  issue("dateRequired", "missing", "Enter the date required."),
+];
+
+const answerWith = (issues: Issue[]) => (): QuoteResponse => ({
+  valid: false,
+  summary: { distinctSwatches: 0, bookCapacity: 40 },
+  issues,
+});
+
+const area = (name: string) => screen.getByRole("region", { name });
+const listItems = (name: string) =>
+  within(within(area("Proposed quote")).getByRole("list", { name })).getAllByRole("listitem").map(
+    (item) => item.textContent,
+  );
+
+describe("what is missing or wrong", () => {
+  it("opens with the missing list in the quote area and no errors beside fields", async () => {
+    mockApi({ respond: answerWith(openingIssues) });
+    render(<QuoteScreen />);
+    await within(area("Proposed quote")).findByRole("list", { name: "To see a quote:" });
+
+    expect(listItems("To see a quote:")).toEqual(openingIssues.map((each) => each.message));
+    expect(within(area("Proposed quote")).queryByRole("list", { name: "Fix these first:" })).not.toBeInTheDocument();
+    for (const each of openingIssues) {
+      expect(within(area("Job data")).queryByText(each.message)).not.toBeInTheDocument();
+    }
+    for (const label of ["Fabric for line 1", "Colours for line 1", "Number of books", "Date required"]) {
+      expect(screen.getByLabelText(label)).not.toHaveAccessibleDescription();
+      expect(screen.getByLabelText(label)).not.toHaveAttribute("aria-invalid");
+    }
+  });
+
+  it("shows an error beside a field only after the field has been used", async () => {
+    mockApi({ respond: answerWith(openingIssues) });
+    render(<QuoteScreen />);
+    await screen.findByRole("list", { name: "To see a quote:" });
+
+    fireEvent.blur(screen.getByLabelText("Number of books"));
+    expect(screen.getByLabelText("Number of books")).toHaveAccessibleDescription("Enter the number of books.");
+    expect(screen.getByLabelText("Number of books")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Date required")).not.toHaveAccessibleDescription();
+
+    fireEvent.blur(screen.getByRole("radio", { name: "Small (10 × 10 cm)" }));
+    expect(screen.getByRole("group", { name: "Book size" })).toHaveAccessibleDescription("Choose a book size.");
+    expect(screen.getByRole("group", { name: "Cover" })).not.toHaveAccessibleDescription();
+  });
+
+  it("shows an issue for fabricLines.1.colours on the second line only", async () => {
+    mockApi({
+      respond: answerWith([issue("fabricLines.1.colours", "missing", "Enter the number of colours.")]),
+    });
+    render(<QuoteScreen />);
+    await screen.findByRole("list", { name: "To see a quote:" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
+    fireEvent.blur(screen.getByLabelText("Colours for line 1"));
+    fireEvent.blur(screen.getByLabelText("Colours for line 2"));
+
+    expect(screen.getByLabelText("Colours for line 2")).toHaveAccessibleDescription("Enter the number of colours.");
+    expect(screen.getByLabelText("Colours for line 1")).not.toHaveAccessibleDescription();
+  });
+
+  it("shows an issue for the whole fabric list under the list once a line is used", async () => {
+    const capacity = "A book can hold at most 40 distinct swatches. This one has 45.";
+    mockApi({ respond: answerWith([issue("fabricLines", "invalid", capacity)]) });
+    render(<QuoteScreen />);
+    await screen.findByRole("list", { name: "Fix these first:" });
+    const fabrics = screen.getByRole("group", { name: "Fabrics" });
+    expect(fabrics).not.toHaveAccessibleDescription();
+
+    change("Colours for line 1", "45");
+    expect(fabrics).toHaveAccessibleDescription(capacity);
+    expect(within(fabrics).getByText(capacity)).toBeInTheDocument();
+  });
+
+  it("lists invalid entries under Fix these first, then missing ones under To see a quote, each once", async () => {
+    mockApi({
+      respond: answerWith([
+        issue("fabricLines", "invalid", "A book can hold at most 40 distinct swatches. This one has 45."),
+        issue("fabricLines.0.colours", "missing", "Enter the number of colours."),
+        issue("fabricLines.1.colours", "missing", "Enter the number of colours."),
+        issue("numberOfBooks", "missing", "Enter the number of books."),
+        issue("dateRequired", "invalid", "Too soon. The earliest possible date is 22 Dec 2026."),
+      ]),
+    });
+    render(<QuoteScreen />);
+    const fixFirst = await screen.findByRole("list", { name: "Fix these first:" });
+    const toSee = screen.getByRole("list", { name: "To see a quote:" });
+
+    expect(listItems("Fix these first:")).toEqual([
+      "A book can hold at most 40 distinct swatches. This one has 45.",
+      "Too soon. The earliest possible date is 22 Dec 2026.",
+    ]);
+    expect(listItems("To see a quote:")).toEqual(["Enter the number of colours.", "Enter the number of books."]);
+    expect(fixFirst.compareDocumentPosition(toSee) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows "No issues" in the quote area for a valid response', async () => {
+    mockApi({ respond: () => ({ valid: true, summary: { distinctSwatches: 18, bookCapacity: 40 } }) });
+    render(<QuoteScreen />);
+    expect(await within(area("Proposed quote")).findByText("No issues")).toBeInTheDocument();
+    expect(within(area("Proposed quote")).queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("gives every field a name and keeps it in the keyboard order", async () => {
+    mockApi();
+    render(<QuoteScreen />);
+    await screen.findByText("0 of 40 swatches");
+    fireEvent.click(screen.getByRole("button", { name: "Add fabric" }));
+
+    const controls = area("Job data").querySelectorAll<HTMLElement>("input, select, textarea, button");
+    expect(controls.length).toBeGreaterThan(10);
+    for (const control of controls) {
+      expect(control).toHaveAccessibleName();
+      expect(control.tabIndex).toBeGreaterThanOrEqual(0);
+    }
   });
 });

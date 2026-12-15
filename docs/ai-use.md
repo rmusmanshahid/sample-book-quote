@@ -163,3 +163,17 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - Removing a middle line keeps the other lines' values in the right boxes.
 - "Clear job" empties every field, radios included, and the counter returns to 0 of 40.
 **Human review:** Agreed that the form opens with one empty line, that empty fields are sent as null, and that removing the only line is allowed. Decided the newest request controls the quote area, so a later success clears a load error, and kept the app in light mode to match the wireframes. Checked in the browser that the counter follows the fabric lines and that "Clear job" resets the form
+
+## 2026-12-15 · S2.3 Showing what is missing or wrong
+**Asked:** Show each API message beside its field once the field is used, put fabric-list issues under the list, and group the quote area into "Fix these first:" and "To see a quote:".
+**Produced:**
+- `src/ui/JobForm.tsx`: messages beside fields once used, tied to the field with `aria-describedby` and `aria-invalid`, with a red border; `fabricLines` issues under the fabric list.
+- `src/ui/IssueList.tsx` (new) and `src/ui/QuoteScreen.tsx`: "Fix these first:" in red above "To see a quote:"; "No issues" for a valid response until S3.4.
+- Tests: seven in `src/ui/QuoteScreen.test.tsx`; the mock API can now return any answer.
+- "Used" means changed or left, so tabbing past an empty field counts; agreed.
+- The fabric-list message shows once any line is used or a line added or removed; a repeated message is listed once in the quote area; agreed.
+- Line messages sit on the left under their line, not right-aligned as in the wireframe.
+**Verify before trusting:**
+- Tabbing through the empty form shows each "missing" message as you leave its field, and "Clear job" hides them all again.
+- After removing a middle line, the messages stay with the right lines.
+**Human review:** Decided that a field counts as used once it is changed or left, and that the fabric-list message shows once any line is used. Kept "Fix these first:" above "To see a quote:" as in the wireframe, and listed repeated messages once in the quote area. Checked the invalid state in the browser against the wireframe, with messages beside the right fields and "Clear job" hiding them again

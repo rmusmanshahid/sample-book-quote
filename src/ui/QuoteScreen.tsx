@@ -5,6 +5,7 @@ import type { CatalogueResponse } from "@/contract/catalogue";
 import type { QuoteRequest, QuoteResponse } from "@/contract/quote";
 import { fetchCatalogue, requestQuote } from "./api";
 import { openingValues, toRequest } from "./formValues";
+import { IssueList } from "./IssueList";
 import { JobForm } from "./JobForm";
 
 const loadFailedMessage = "The quote could not be loaded. Refresh the page to try again.";
@@ -78,6 +79,7 @@ export function QuoteScreen() {
             <JobForm
               catalogue={catalogue}
               summary={response?.summary ?? null}
+              issues={response && !response.valid ? response.issues : []}
               onJobChange={sendSoon}
             />
           )}
@@ -92,15 +94,11 @@ export function QuoteScreen() {
           </h2>
           {loadFailed ? (
             <p role="alert">{loadFailedMessage}</p>
+          ) : response && !response.valid ? (
+            <IssueList issues={response.issues} />
           ) : (
-            response &&
-            !response.valid && (
-              <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-700">
-                {response.issues.map((issue) => (
-                  <li key={`${issue.field} ${issue.message}`}>{issue.message}</li>
-                ))}
-              </ul>
-            )
+            // The quote figures replace this line in S3.4.
+            response && <p className="text-sm">No issues</p>
           )}
         </section>
       </div>
