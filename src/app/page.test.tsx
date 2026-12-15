@@ -98,7 +98,7 @@ describe("screen shell", () => {
       numberOfBooks: null,
       dateRequired: null,
       notes: null,
-      marginPercent: null,
+      marginPercent: 30,
     });
   });
 
@@ -112,6 +112,8 @@ describe("screen shell", () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/catalogue",
     ]);
+    // The allowed range comes from the catalogue, so there is no margin box.
+    expect(screen.queryByLabelText("Margin percent")).not.toBeInTheDocument();
   });
 
   it("shows the load failure message when the quote request fails", async () => {
@@ -119,5 +121,6 @@ describe("screen shell", () => {
     render(<Home />);
     expect(await screen.findByRole("alert")).toHaveTextContent(loadFailed);
     expect(screen.queryByText(/swatches$/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Margin percent")).toHaveValue(30);
   });
 });

@@ -31,7 +31,8 @@ export const openingValues: FormValues = {
 // a value is allowed is for the API to say.
 const textOrNull = (value: string | null) => (value === null || value === "" ? null : value);
 
-function numberOrNull(value: string): number | null {
+/** A number box's text as a number; null when empty or not a number. */
+export function numberOrNull(value: string): number | null {
   if (value.trim() === "") return null;
   const number = Number(value);
   return Number.isNaN(number) ? null : number;
@@ -50,7 +51,12 @@ export function toRequest(values: FormValues): QuoteRequest {
     numberOfBooks: numberOrNull(values.numberOfBooks),
     dateRequired: textOrNull(values.dateRequired),
     notes: textOrNull(values.notes),
-    // The margin box arrives in S3.4; until then null means the default margin.
+    // The margin box is in the quote area, not the form: withMargin adds it.
     marginPercent: null,
   };
+}
+
+/** The job with the margin box's text as `marginPercent`; an empty box sends null, the default. */
+export function withMargin(job: QuoteRequest, marginText: string): QuoteRequest {
+  return { ...job, marginPercent: numberOrNull(marginText) };
 }

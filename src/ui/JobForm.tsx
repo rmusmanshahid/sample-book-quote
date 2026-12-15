@@ -16,6 +16,8 @@ type Props = {
   answeredJob: QuoteRequest | null;
   /** Called with the job after every change. */
   onJobChange: (job: QuoteRequest) => void;
+  /** Called when "Clear job" is pressed, before the form is reset. */
+  onClear: () => void;
 };
 
 const box =
@@ -47,7 +49,7 @@ function FieldError({ field, message }: { field: string; message: string | undef
  * it checks nothing itself. A message from the API shows beside its field only
  * once the designer has used that field.
  */
-export function JobForm({ catalogue, summary, issues, answeredJob, onJobChange }: Props) {
+export function JobForm({ catalogue, summary, issues, answeredJob, onJobChange, onClear }: Props) {
   const {
     register,
     control,
@@ -242,7 +244,14 @@ export function JobForm({ catalogue, summary, issues, answeredJob, onJobChange }
         />
       </div>
 
-      <button type="button" className={button} onClick={() => reset(openingValues)}>
+      <button
+        type="button"
+        className={button}
+        onClick={() => {
+          onClear();
+          reset(openingValues);
+        }}
+      >
         Clear job
       </button>
     </form>

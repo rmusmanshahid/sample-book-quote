@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Issue, Quote, QuoteRequest, QuoteResponse } from "@/contract/quote";
-import { QuoteScreen, SEND_DELAY_MS } from "./QuoteScreen";
+import { MARGIN_SEND_DELAY_MS, QuoteScreen, SEND_DELAY_MS } from "./QuoteScreen";
 
 const catalogue = {
   fabrics: [
@@ -52,7 +52,7 @@ const openingJob = {
   numberOfBooks: null,
   dateRequired: null,
   notes: null,
-  marginPercent: null,
+  marginPercent: 30,
 };
 
 type QuoteCall = { job: QuoteRequest; reply: (distinctSwatches: number) => void };
@@ -179,7 +179,7 @@ describe("job form", () => {
       numberOfBooks: 100,
       dateRequired: "2027-01-15",
       notes: "Logo on the spine",
-      marginPercent: null,
+      marginPercent: 30,
     });
     expect(await screen.findByText("8 of 40 swatches")).toBeInTheDocument();
   });
@@ -263,7 +263,8 @@ describe("job form", () => {
     change("Number of books", "50");
     change("Date required", "2027-02-01");
     change("Notes", "Rush if possible");
-    wait(SEND_DELAY_MS);
+    change("Margin percent", "40");
+    wait(MARGIN_SEND_DELAY_MS);
     await screen.findByText("8 of 40 swatches");
 
     fireEvent.click(screen.getByRole("button", { name: "Clear job" }));
@@ -276,6 +277,7 @@ describe("job form", () => {
     expect(screen.getByLabelText("Number of books")).toHaveValue(null);
     expect(screen.getByLabelText("Date required")).toHaveValue("");
     expect(screen.getByLabelText("Notes")).toHaveValue("");
+    expect(screen.getByLabelText("Margin percent")).toHaveValue(30);
 
     wait(SEND_DELAY_MS);
     expect(lastSent(calls)).toEqual(openingJob);
@@ -406,19 +408,6 @@ describe("what is missing or wrong", () => {
     expect(fixFirst.compareDocumentPosition(toSee) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('shows "No issues" in the quote area for a valid response', async () => {
-    mockApi({
-      respond: () => ({
-        valid: true,
-        summary: { distinctSwatches: 18, bookCapacity: 40 },
-        quote: exampleQuote,
-      }),
-    });
-    render(<QuoteScreen />);
-    expect(await within(area("Proposed quote")).findByText("No issues")).toBeInTheDocument();
-    expect(within(area("Proposed quote")).queryByRole("list")).not.toBeInTheDocument();
-  });
-
   it("gives every field a name and keeps it in the keyboard order", async () => {
     mockApi();
     render(<QuoteScreen />);
@@ -478,7 +467,7 @@ describe("messages follow the answer for the current values", () => {
     await act(async () => {
       calls[1].reply(8);
     });
-    await screen.findByText("No issues");
+    await within(area("Proposed quote")).findByRole("definition", { name: "Total excluding VAT" });
     expect(colours).not.toHaveAccessibleDescription();
   });
 
@@ -592,5 +581,173 @@ describe("the Remove button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove line 2" }));
     expect(screen.queryByRole("button", { name: /^Remove line/ })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Fabric for line 1")).toBeInTheDocument();
+  });
+});
+
+describe("the quote", () => {
+  const answerQuote = (quote: Quote) => (): QuoteResponse => ({
+    valid: true,
+    summary: { distinctSwatches: 18, bookCapacity: 40 },
+    quote,
+  });
+  /** An amount in the quote area, found by the name of its line. */
+  const figure = (name: string) => within(area("Proposed quote")).getByRole("definition", { name });
+  const showsQuote = () =>
+    within(area("Proposed quote")).findByRole("definition", { name: "Total excluding VAT" });
+
+  /** Worked example 2: worked example 1 due 10 days away. */
+  const rushQuote: Quote = {
+    ...exampleQuote,
+    rushCharge: 10149,
+    basePrice: 146794,
+    margin: 44038,
+    price: 190832,
+    pricePerBook: 1908,
+    total: 201632,
+  };
+
+  it('shows worked example 1 with "Total excluding VAT" £1,884.39', async () => {
+    mockApi({ respond: answerQuote(exampleQuote) });
+    render(<QuoteScreen />);
+    expect((await showsQuote()).textContent).toBe("£1,884.39");
+
+    expect(figure("Complexity").textContent).toBe("Medium");
+    expect(
+      within(area("Proposed quote")).getByText("18 distinct swatches; hardest fabric rating: moderate"),
+    ).toBeInTheDocument();
+    for (const [name, amount] of [
+      ["Materials", "£430.00"],
+      ["Fabric", "£0.00"],
+      ["Worker time, 28.2 hours", "£507.45"],
+      ["Machine time, 14.3 hours", "£429.00"],
+      ["Base price", "£1,366.45"],
+      ["Price", "£1,776.39"],
+      ["Price per book", "£17.76"],
+      ["Shipping, 9 cartons", "£108.00"],
+    ]) {
+      expect(figure(name).textContent).toBe(amount);
+    }
+    expect(
+      within(area("Proposed quote")).getByRole("status", { name: "Margin" }).textContent,
+    ).toBe("£409.94");
+    expect(within(area("Proposed quote")).queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("leaves out the rush charge when it is zero", async () => {
+    mockApi({ respond: answerQuote(exampleQuote) });
+    render(<QuoteScreen />);
+    await showsQuote();
+    expect(within(area("Proposed quote")).queryByRole("definition", { name: "Rush charge" })).not.toBeInTheDocument();
+  });
+
+  it("shows the rush charge when there is one", async () => {
+    mockApi({ respond: answerQuote(rushQuote) });
+    render(<QuoteScreen />);
+    expect((await showsQuote()).textContent).toBe("£2,016.32");
+    expect(figure("Rush charge").textContent).toBe("£101.49");
+    expect(figure("Base price").textContent).toBe("£1,467.94");
+  });
+
+  it("names a single carton in the singular", async () => {
+    mockApi({ respond: answerQuote({ ...exampleQuote, cartons: 1, shipping: 1200, total: 178839 }) });
+    render(<QuoteScreen />);
+    await showsQuote();
+    expect(figure("Shipping, 1 carton").textContent).toBe("£12.00");
+  });
+
+  it("starts the margin box at the catalogue default and sends a changed margin with the job", async () => {
+    const calls = mockApi({ respond: answerQuote(exampleQuote) });
+    render(<QuoteScreen />);
+    await showsQuote();
+    const margin = screen.getByLabelText("Margin percent");
+    expect(margin).toHaveValue(30);
+    expect(margin).toHaveAccessibleDescription("Allowed from 20% to 50%");
+    expect(sentJobs(calls)).toEqual([openingJob]);
+
+    change("Margin percent", "40");
+    wait(MARGIN_SEND_DELAY_MS);
+    expect(sentJobs(calls)).toHaveLength(2);
+    expect(lastSent(calls)).toEqual({ ...openingJob, marginPercent: 40 });
+
+    // A later change to the form still carries the margin in the box.
+    change("Number of books", "100");
+    wait(SEND_DELAY_MS);
+    expect(lastSent(calls)).toEqual({ ...openingJob, numberOfBooks: 100, marginPercent: 40 });
+
+    change("Margin percent", "");
+    wait(MARGIN_SEND_DELAY_MS);
+    expect(lastSent(calls).marginPercent).toBeNull();
+  });
+
+  it("waits longer after a margin change than after a change to the form", async () => {
+    const calls = mockApi({ respond: answerQuote(exampleQuote) });
+    render(<QuoteScreen />);
+    await showsQuote();
+
+    // A pause after "4" on the way to 45 sends nothing: 4 is below the minimum.
+    change("Margin percent", "4");
+    wait(SEND_DELAY_MS);
+    expect(sentJobs(calls)).toHaveLength(1);
+    change("Margin percent", "45");
+    wait(MARGIN_SEND_DELAY_MS - 1);
+    expect(sentJobs(calls)).toHaveLength(1);
+    wait(1);
+    expect(sentJobs(calls)).toHaveLength(2);
+    expect(lastSent(calls).marginPercent).toBe(45);
+
+    // The form keeps the shorter wait.
+    change("Number of books", "100");
+    wait(SEND_DELAY_MS);
+    expect(sentJobs(calls)).toHaveLength(3);
+    expect(lastSent(calls)).toMatchObject({ numberOfBooks: 100, marginPercent: 45 });
+  });
+
+  it("keeps the margin box, with focus and its message beside it, when the margin makes the job invalid", async () => {
+    const tooHigh = "The margin must be between 20% and 50%.";
+    mockApi({
+      respond: (job) =>
+        job.marginPercent === 60
+          ? answerWith([issue("marginPercent", "invalid", tooHigh)])()
+          : answerQuote(exampleQuote)(),
+    });
+    render(<QuoteScreen />);
+    await showsQuote();
+    const margin = screen.getByLabelText("Margin percent");
+    margin.focus();
+
+    change("Margin percent", "60");
+    // The answer on screen is for 30, so no message yet.
+    expect(margin).not.toHaveAttribute("aria-invalid");
+    wait(MARGIN_SEND_DELAY_MS);
+    await screen.findByRole("list", { name: "Fix these first:" });
+
+    expect(screen.getByLabelText("Margin percent")).toBe(margin);
+    expect(margin).toHaveFocus();
+    expect(margin).toHaveValue(60);
+    expect(margin).toHaveAttribute("aria-invalid", "true");
+    expect(margin).toHaveAccessibleDescription(`${tooHigh} Allowed from 20% to 50%`);
+    expect(listItems("Fix these first:")).toEqual([tooHigh]);
+    expect(within(area("Proposed quote")).queryByRole("definition")).not.toBeInTheDocument();
+    expect(within(area("Proposed quote")).queryByRole("status")).not.toBeInTheDocument();
+
+    // Changed again: the message is for 60, so it goes until the answer for 40 arrives.
+    change("Margin percent", "40");
+    expect(margin).not.toHaveAttribute("aria-invalid");
+    wait(MARGIN_SEND_DELAY_MS);
+    expect((await showsQuote()).textContent).toBe("£1,884.39");
+    expect(margin).toHaveFocus();
+  });
+
+  it("shows the margin message only once the box has been used", async () => {
+    const tooHigh = "The margin must be between 20% and 50%.";
+    mockApi({ respond: answerWith([issue("marginPercent", "invalid", tooHigh)]) });
+    render(<QuoteScreen />);
+    await screen.findByRole("list", { name: "Fix these first:" });
+    expect(screen.getByLabelText("Margin percent")).not.toHaveAttribute("aria-invalid");
+
+    leave("Margin percent");
+    expect(screen.getByLabelText("Margin percent")).toHaveAccessibleDescription(
+      `${tooHigh} Allowed from 20% to 50%`,
+    );
   });
 });

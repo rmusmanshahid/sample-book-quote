@@ -266,7 +266,7 @@ The layout follows the wireframes in `docs/wireframes/` (empty, invalid and vali
 
 **Behaviour**
 - On load, fetch the catalogue, then send the empty job to the quote API.
-- Send the job to the quote API after every change, with a short delay of about 250 ms so typing does not send a request per keystroke. Use only the response to the most recent request and discard older ones.
+- Send the job to the quote API after every change, with a short delay of about 250 ms so typing does not send a request per keystroke, and about 600 ms after a change to the margin box, where a part-typed margin is usually below the minimum. Use only the response to the most recent request and discard older ones.
 - The screen does no rule checking and no price arithmetic. Everything shown comes from the two APIs. Amounts arrive in pence and are formatted as pounds with `Intl.NumberFormat` for en-GB.
 - A field shows its error message beside it only after the designer has used that field. An error for `fabricLines` shows under the fabric list.
 - When the response is not valid, the quote area shows no figures. It lists the issue messages: "To see a quote:" above missing items and "Fix these first:" above invalid ones.

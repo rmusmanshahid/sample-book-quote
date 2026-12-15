@@ -248,3 +248,18 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - Job B from the hand check (large, standard, straight cut, 20 books, leather 30, due 2026-12-25, default margin) gives a total of 52745.
 - 16 large books give exactly 2 cartons, not 3.
 **Human review:** Agreed to the four recommended decisions: cartons rounded up outside roundPence, worked example 1's quote in the two screen-test mocks, the shared lookup helpers, and 2027-01-15 as the curl date. Asked for the carton rounding to be written down, so edited SPEC line 178 and had Claude make the matching change to CLAUDE.md. Asked Claude to run six more jobs against quotes worked out by hand, and all of them matched. Also worked through some examples myself and got the same results.
+
+## 2026-12-15 · S3.4 Quote panel
+**Asked:** Show the quote from SPEC §7 in the quote area, with a margin box that starts at the default, stays on screen and resends the job when changed.
+**Produced:**
+- `src/ui/QuotePanel.tsx` (the figures, pence as pounds with `Intl.NumberFormat`, minutes shown as hours) and `src/ui/MarginField.tsx` (box, range, message); `QuoteScreen.tsx` keeps the margin and adds it to every job sent.
+- Sends the number in the box (30 at the start, null when empty), so four opening-job test expectations now carry 30; Clear job resets the margin through a new `onClear` on `JobForm.tsx`.
+- The margin message follows the field rules (after use, for the answered value); the band shows as "Medium"; one carton reads "1 carton".
+- The box keeps one place in the quote area, so it is not rebuilt and keeps focus; its amount is an `<output>` named "Margin".
+- Margin changes wait about 600 ms and form changes 250 ms, after the human found part-typed margins flashing the invalid state; SPEC line 269 edited by the human.
+- Tests: 8 new in `QuoteScreen.test.tsx`, and the load-failure tests in `page.test.tsx` check the margin box; checked in headless Chrome, keyboard included.
+**Verify before trusting:**
+- Typing a margin slowly in the browser, the quote does not flash the invalid state and the box keeps focus.
+- A margin of 60 hides the figures but keeps the box, with the message beside it and under "Fix these first:".
+- Worked example 1 due 10 days away shows a rush charge of £101.49 and a total of £2,016.32.
+**Human review:** Agreed to the five recommended decisions for the margin box, the hours and the wording. Checked the screen locally with worked example 1 and some other examples, and the figures matched, including £1,884.39. Noticed that the margin box seemed to send before typing was finished. Claude measured it and found the same 250 ms delay as the other fields, but a part-typed margin like 4 is below the minimum and briefly showed the invalid state. Chose a longer delay of about 600 ms for the margin box only, updated SPEC line 269, and checked the fix locally.
