@@ -204,3 +204,18 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 **Verify before trusting:**
 - Near midnight, the earliest date follows London's date, not the browser's.
 **Human review:** ushed the S2.3 fixes and waited for the CI to pass before Vercel deployed. Checked on the live address that 45 swatches shows the capacity message and that a date three days away shows 22 Dec 2026 as the earliest date. Also confirmed the form fixes are live: Colours stays disabled until a fabric is chosen, and a single line has no Remove button. Claude ran the same checks as a second check.
+
+## 2026-12-15 · S3.1 Complexity
+**Asked:** Add `calculateComplexity` as in SPEC §6, returning the band and the reason, with tests for all nine table cells and the group edges.
+**Produced:**
+- `src/engine/complexity.ts`: `calculateComplexity(job, data)` returns `{ band, reason }`, typed as `Quote["complexity"]` so `contract/` is unchanged; `quoteJob` does not call it until S3.3.
+- `src/engine/complexity.test.ts`: 15 tests covering the nine cells, the edges at 12, 13, 24 and 25, a hard fabric on the middle line, and worked example 1.
+- The group is the first in `swatchGroups` with no maximum or a maximum of at least the count, so it relies on the groups being listed smallest first.
+- The easy, moderate, hard order is kept in the engine rather than imported from `data/schemas.ts`, so zod stays out of the engine.
+- Throws a clear error for an unknown fabric, a job with no fabrics or a missing band; validation and the loader rule all three out.
+- At the human's request, ran eight more jobs against bands worked out by hand; all matched, and the scratch file was deleted.
+**Verify before trusting:**
+- The nine expected bands in the test match `bandTable` in `src/data/rules.json`, row by row.
+- The schema does not check that `swatchGroups` is in ascending order, so reordering the groups in `rules.json` would give wrong bands without an error.
+- A bouclé or leather line anywhere on the job makes the rating hard, whatever the line order.
+**Human review:** Asked Claude to run the complexity calculation on more jobs and compare each band with one worked out by hand, and all eight matched. Also worked out the band for some examples myself from the band table in rules.json and got the same answers as the function.
