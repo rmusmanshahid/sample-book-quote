@@ -192,3 +192,15 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - After "Add fabric", the new line shows no messages until one of its boxes is left or filled.
 - Line 1's Colours box stays disabled until a fabric is chosen, including after "Clear job".
 **Human review:** Found by hand that a message flashed after filling a field, that new lines showed errors straight away, that colours could be entered before a fabric, and that the only line could be removed. Chose to keep repeated-fabric checking in the API instead of filtering the dropdowns. Asked for Colours to stay disabled until a fabric is chosen and for Remove to be hidden on a single line, and added both to the SPEC. Checked each fix locally in the browser. No other mistakes found.
+
+## 2026-12-15 · S2.4 Deploy and verify
+**Asked:** Check the live address after the human's push, as a second check alongside the human's own.
+**Produced:**
+- CI run for the deployed commit 70f611f passed; typecheck, lint, 157 tests and build pass locally.
+- Live address in headless Chrome: Velvet with 45 colours shows "45 of 40 swatches" and the capacity message under the fabric list and under "Fix these first:".
+- A date three days away (18 Dec 2026) shows "Too soon. The earliest possible date is 22 Dec 2026." beside the date and in the quote area.
+- The S2.3 fixes are live: Colours disabled until a fabric is chosen, no Remove button on a single line.
+- `docs/BACKLOG.md`: S2.4 ticked by Claude after the human's check.
+**Verify before trusting:**
+- Near midnight, the earliest date follows London's date, not the browser's.
+**Human review:** ushed the S2.3 fixes and waited for the CI to pass before Vercel deployed. Checked on the live address that 45 swatches shows the capacity message and that a date three days away shows 22 Dec 2026 as the earliest date. Also confirmed the form fixes are live: Colours stays disabled until a fabric is chosen, and a single line has no Remove button. Claude ran the same checks as a second check.
