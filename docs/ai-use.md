@@ -272,4 +272,15 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - What still covers the flow: the screen tests with a mocked API, and the headless Chrome checks against the real API during S3.4.
 **Verify before trusting:**
 - S3.6 on the live address is now the only end-to-end check of worked example 1 with the real API.
-**Human review:**
+**Human review:** Decided to cut the Playwright test because time was short, as the backlog's cut order allows. Nothing was built for it. The flow is still covered by the screen tests and by the browser checks Claude ran against the real API during S3.4.
+
+## 2026-12-15 · S3.6 Deploy and verify
+**Asked:** Check the live address after the human pushed S3.4 and the S3.5 cut, as a second check alongside the human's own.
+**Produced:**
+- CI passed for the pushed commit 1843b3e, and for S3.2 to S3.4 before it.
+- Live `POST /api/quote` with worked example 1 returns HTTP 200 and a total of 188439.
+- Live address in headless Chrome: worked example 1 shows £1,884.39; a margin of 40 gives a price of £1,913.03; due 25 Dec 2026 (10 days) shows a rush charge of £101.49 and a total of £2,016.32.
+- Also live: a margin of 60 hides the figures and keeps the box with its message and focus; Tab and Arrow Up work on the margin box; Clear job resets it to 30; no page errors.
+**Verify before trusting:**
+- The 10-day rush check depends on today's London date: 25 Dec is 10 days away only on 15 Dec.
+**Human review:** Pushed S3.4 and the S3.5 cut, and waited for CI to pass before Vercel deployed. Checked on the live address that worked example 1 shows £1,884.39, that a margin of 40 changes the price, and that a date 10 days away shows the rush charge and a total of £2,016.32. Claude ran the same checks in headless Chrome as a second check.
