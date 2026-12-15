@@ -32,6 +32,7 @@ A single-screen prototype: a Pike Textiles designer enters a sample book job and
 - Money is whole pence. All arithmetic uses decimal.js, built directly from the job and data values. Rounding happens only in `roundPence`, half up, with the mode passed explicitly.
 - Rule messages, field paths and kinds match the table in SPEC §6 exactly.
 - Every change comes with its tests; SPEC §8 lists them. Find elements by role and label. A test must fail when the behaviour it names is removed.
+- A screen change is also checked in a real browser against `npm run dev` before the task is finished: tests alone have missed problems a person sees.
 - `/finish-task` appends its entry to `docs/ai-use.md` in the format at the top of that file, keeps it short, and leaves "Human review" for the human.
 - The human commits and pushes. `docs/SPEC.md` and the values in the three data files are read-only to you: if one looks wrong, say so and wait.
 - A suggested commit message is short, starts with the task id, and says what changed in the app or docs. It never mentions ticking a box or a task.
