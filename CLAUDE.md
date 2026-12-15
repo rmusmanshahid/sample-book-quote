@@ -8,6 +8,7 @@ A single-screen prototype: a Pike Textiles designer enters a sample book job and
 - Build only what the current task and the spec describe. If something outside the spec seems needed (a field, endpoint, screen, dependency or config change), stop and ask.
 - Stages 1 and 2 are partial on purpose. Where a task says something arrives in a later task, that gap from the spec is expected.
 - Add only the dependencies the task or SPEC §2 names. Ask before any other.
+- `docs/wireframes/` holds the screen in its empty, invalid and valid states. Read them when starting a screen task and follow their layout; where a wireframe and SPEC disagree, SPEC wins. Ask before changing a wireframe.
 
 ## Commands
 

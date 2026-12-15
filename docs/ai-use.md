@@ -96,3 +96,17 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - `curl` the live `/api/catalogue` after the push: no cost, time, rate or handling field.
 - `buildCatalogue` is an engine function that SPEC §6's list does not name.
 **Human review:** Decided before and during the build: decided to include every field since left out returns 400; decision to take empty-string and null as empty, with "" turned into null on the server side; added a missing message for a badly written date; field picking moved out of the route to keep it thin; AGENTS.md turned off in next.config. Added the B7 row and the empty-string rule to SPEC myself. Read the diff and checked that the catalogue response has no costs.
+
+## 2026-12-15 · S1.4 Screen shell
+**Asked:** Replace the default page with the two-column screen that loads the catalogue, sends the empty job and shows the swatch counter and the issue messages.
+**Produced:**
+- `src/ui/QuoteScreen.tsx` with headings "Sample book quote", "Job data" (the human's choice), "Fabrics" and "Proposed quote"; `src/app/page.tsx` renders it.
+- `src/ui/api.ts` (anything but HTTP 200 is a failure) and `src/ui/emptyJob.ts`; a response arriving after the screen has gone is ignored.
+- A failed API call shows "The quote could not be loaded. Refresh the page to try again.", added to SPEC §7 and §8 by the human.
+- The catalogue is fetched but not kept until S2.2, as agreed.
+- `src/app/layout.tsx` tab title; Next's sample images and the empty `public/` folder removed; `src/ui/.gitkeep` removed.
+- `src/app/page.test.tsx`: 6 tests with the APIs mocked, using a "7 of 30" summary.
+**Verify before trusting:**
+- Open `npm run dev` in a browser: "0 of 40 swatches" and "Add a fabric and its colours." (Claude checked with headless Chrome).
+- In development each request shows twice in the server log, because React runs start-up effects twice there only.
+**Human review:** Named the left column "Job data" and asked for a clear message when the app cannot reach the API, and updated SPEC §7 and §8 for that. Decided to leave keeping the catalogue until S2.2. Added wireframes for the three screen states, agreed the changes to match them with the SPEC, and pointed to them from CLAUDE.md and SPEC §7. Checked that the page shows "0 of 40 swatches" in the browser

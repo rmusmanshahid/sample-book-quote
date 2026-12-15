@@ -252,6 +252,7 @@ Example 2: the same job with the date 10 days away. Rush charge 10149, base pric
 
 ## 7. The screen
 Two columns: the job form on the left, the proposed quote on the right.
+The layout follows the wireframes in `docs/wireframes/` (empty, invalid and valid states). Where a wireframe and this specification disagree, this specification wins.
 
 **Form, top to bottom**
 - Fabrics: a list of lines, each with a fabric dropdown, a colours number box and a remove button. An "Add fabric" button. A counter "{count} of {capacity} swatches" from the response summary. The form opens with one empty line.
@@ -270,6 +271,7 @@ Two columns: the job form on the left, the proposed quote on the right.
 - The margin box starts at the default from the catalogue. Changing it resends the job.
 - Every field has a visible label and works with the keyboard alone.
 - The margin box stays on screen in the quote area at all times, with its error message beside it. An invalid margin hides the figures but not the box.
+- If the catalogue or the quote API cannot be reached, or answers with anything but HTTP 200, the quote area shows "The quote could not be loaded. Refresh the page to try again." in place of the quote or the issues. If the catalogue fails, the job is not sent.
 
 ## 8. Tests
 **Engine**
@@ -293,6 +295,7 @@ Two columns: the job form on the left, the proposed quote on the right.
 - An error appears beside a field only after the field has been used.
 - Changing the margin sends a new request.
 - "Clear job" returns the form to its opening state.
+- A failed API call shows "The quote could not be loaded. Refresh the page to try again."
 
 ## 9. Scripts and README
 - `npm run dev`, `npm run build`, `npm start`, `npm test`, `npm run lint`, `npm run typecheck`
