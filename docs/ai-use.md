@@ -122,3 +122,14 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - The Actions tab shows the run for the latest push in green.
 - If Deployment Checks are on, a push with a failing test does not reach the live address.
 **Human review:** Chose Node 26 and read-only permissions for the workflow. Pushed the workflow and checked that the run passed in the GitHub Actions tab. Set up Vercel's Deployment Checks with the "Lint, typecheck, test and build" job, so a deployment waits for the checks to pass before it goes live.
+
+## 2026-12-15 · S1.6 Deploy and verify
+**Asked:** Check the live address after the push, as a second check alongside the human's own.
+**Produced:**
+- Live page rendered in headless Chrome: "0 of 40 swatches" and "Add a fabric and its colours." are shown.
+- https://sample-book-quote.vercel.app/api/catalogue: HTTP 200 with the choices and margin range, and no cost, time, rate or handling field.
+- The CI run for the deployed commit bd23d46 passed; the docs-only commit 9f86f8e was not yet pushed.
+- `docs/BACKLOG.md`: S1.6 ticked by Claude after the human's check.
+**Verify before trusting:**
+- Vercel's production deployment is the latest commit on `main` once 9f86f8e is pushed.
+**Human review:** Pushed to main and opened the live address, where the page shows "0 of 40 swatches". Checked /api/catalogue on the live address and it returns the choices with no costs. Claude ran the same checks as a second check. No mistakes found.
