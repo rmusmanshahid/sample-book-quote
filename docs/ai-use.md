@@ -71,3 +71,15 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - `bandTable` rows are checked by custom messages, not Zod's own, so the errors read plainly.
 **Human review:** Read the diff and compared the three JSON files with SPEC §4. Broke the repeated-id and bandTable checks in schemas.ts and saw their tests
   fail. No mistakes found.
+
+## 2026-12-15 · S1.2 Engine entry point and the summary
+**Asked:** Add the job, data and result types, `countDistinctSwatches` and `quoteJob` returning the summary and rule B1 for a job with no fabric lines.
+**Produced:**
+- `src/contract/quote.ts` (request, issue, summary, quote, response) and `src/contract/catalogue.ts` (catalogue response, added now for S1.3); the quote is optional on a valid response until S3.3, as agreed.
+- `src/engine/types.ts` (`Job`, `Data` as a type-only import, `CalendarDate` as "YYYY-MM-DD", as agreed); `swatches.ts` (sum in decimal.js); `rules.ts` (`ruleB1`, no-lines check only, as agreed); `quoteJob.ts`.
+- `quoteJob.ts`: a one-line lint exception for the unused `today` until rule B7 in S2.1.
+- Tests: `swatches.test.ts`, `quoteJob.test.ts` (adds a test that the capacity comes from the data), helper `test-jobs.ts`; `.gitkeep` removed from `engine/` and `contract/`.
+**Verify before trusting:**
+- The contract types match the request and response shapes in SPEC §5, field by field.
+- The B1 issue's field, kind and message match the first B1 row in SPEC §6.
+**Human review:** Decided before the build: quote optional until S3.3; B1 only checks for no fabric lines, with the per-line checks in S2.1; chose "YYYY-MM-DD" for today's date to avoid time-zone issues; the engine imports the data type only. Read the diff and checked the contract types against SPEC §5 and the B1 message against SPEC §6
