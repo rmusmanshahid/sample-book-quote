@@ -219,3 +219,17 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - The schema does not check that `swatchGroups` is in ascending order, so reordering the groups in `rules.json` would give wrong bands without an error.
 - A bouclé or leather line anywhere on the job makes the rating hard, whatever the line order.
 **Human review:** Asked Claude to run the complexity calculation on more jobs and compare each band with one worked out by hand, and all eight matched. Also worked out the band for some examples myself from the band table in rules.json and got the same answers as the function.
+
+## 2026-12-15 · S3.2 Base price
+**Asked:** Add `roundPence` and `calculateBasePrice` for SPEC §6 steps 1 to 6, all in decimal.js, with tests for both worked examples, the rush edges, straight cut and setup time.
+**Produced:**
+- `src/engine/money.ts`: `roundPence` takes and returns a Decimal, half up, mode passed; `src/engine/basePrice.ts`: `calculateBasePrice` returns a breakdown that also carries the complexity, for S3.3 to put in the quote.
+- `money.test.ts` (4 tests) and `basePrice.test.ts` (10 tests); 40994.5 gives 40995 was added because half to even also turns 40993.5 into 40994.
+- Time cost is minutes × rate ÷ 60, multiplied first so an exact half penny stays exact; throws if a field it needs is null.
+- Every fabric costs 0 in the data, so one test gives chenille and velvet 1001p a metre in a copy made inside the test; 840.84 rounds once to 841.
+- At the human's request, ran five more jobs against values worked out by hand; all 40 values matched, and the scratch file was deleted.
+**Verify before trusting:**
+- Job C from the hand check (medium, custom print, pinked, 7 books, chenille 13, 7 days) gives worker cost 6286, rush 1257 and base price 15091.
+- The rush charge is taken from the rounded worker cost, and fabric is rounded once on the sum over the lines, not per line.
+- Only the test copy of the data shows fabric reaching the base price, since every real fabric costs 0.
+**Human review:** Approve the five recommended decisions: the breakdown carries the complexity, time cost multiplies before dividing by 60, an extra rounding test tells half up apart from half to even, a test gives two fabrics a cost in a copy of the data, and a missing field throws an error. Asked Claude to run five more jobs against values worked out by hand, and all of them matched. Also worked through some examples myself from SPEC §6 and the data files and got the same results.
