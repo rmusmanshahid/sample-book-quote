@@ -141,6 +141,7 @@ Request. Any field may be null, because the screen sends the job on every change
 - A null `marginPercent` means the default margin.
 - `notes` is accepted and ignored.
 - Today's date is taken on the server as a calendar date in the Europe/London time zone and passed to the engine.
+- Every field must be present; a field that is left out returns HTTP 400. An empty string means nothing has been entered, the same as null; the API turns it into null before calling the engine.
 
 Responses. Both kinds return HTTP 200 and always include `summary`.
 ```json
@@ -196,6 +197,7 @@ The sum of `colours` over all fabric lines. A line whose colours value is missin
 | B6 | Book size, cover type or edge finish is empty | `bookSizeId`, `coverTypeId`, `edgeFinishId` | missing: "Choose a book size." / "Choose a cover type." / "Choose an edge finish." |
 | B6 | One of those ids is not in the catalogue | the same field | invalid: "Choose an option from the list." |
 | B7 | Date required is empty | `dateRequired` | missing: "Enter the date required." |
+| B7 | Date required is not a real date in the form YYYY-MM-DD | `dateRequired` | invalid: "Enter a valid date." |
 | B7 | Date required is fewer than the minimum lead days after today | `dateRequired` | invalid: "Too soon. The earliest possible date is {date}." with the date as, for example, 22 Dec 2026 |
 | B8 | Margin is outside the allowed range | `marginPercent` | invalid: "The margin must be between {min}% and {max}%." |
 

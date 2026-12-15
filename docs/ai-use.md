@@ -83,3 +83,16 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - The contract types match the request and response shapes in SPEC §5, field by field.
 - The B1 issue's field, kind and message match the first B1 row in SPEC §6.
 **Human review:** Decided before the build: quote optional until S3.3; B1 only checks for no fabric lines, with the per-line checks in S2.1; chose "YYYY-MM-DD" for today's date to avoid time-zone issues; the engine imports the data type only. Read the diff and checked the contract types against SPEC §5 and the B1 message against SPEC §6
+
+## 2026-12-15 · S1.3 The two API routes
+**Asked:** Add `GET /api/catalogue` with display fields only, and `POST /api/quote` that checks the request, takes today's date in London and calls `quoteJob`.
+**Produced:**
+- `src/app/api/catalogue/route.ts` calls `buildCatalogue` in new `src/engine/catalogue.ts`, which copies each display field by name; moved out of the route to keep it thin, as agreed.
+- `src/app/api/quote/route.ts`; `request-schema.ts` (every field present or 400, `""` becomes null, any date text passes on to B7: all agreed and now in SPEC); `today.ts` (`londonToday`).
+- Tests for the catalogue route, the quote route, the request schema and `londonToday`; `.gitkeep` removed from both API folders.
+- `next.config.ts`: `agentRules: false` and `experimental.agentUpgrade: false`, as agreed, so `next dev` stops writing `AGENTS.md`.
+- Checked on a scratch copy: a broken data file fails `npm run build` and gives 500 with the clear error in dev.
+**Verify before trusting:**
+- `curl` the live `/api/catalogue` after the push: no cost, time, rate or handling field.
+- `buildCatalogue` is an engine function that SPEC §6's list does not name.
+**Human review:** Decided before and during the build: decided to include every field since left out returns 400; decision to take empty-string and null as empty, with "" turned into null on the server side; added a missing message for a badly written date; field picking moved out of the route to keep it thin; AGENTS.md turned off in next.config. Added the B7 row and the empty-string rule to SPEC myself. Read the diff and checked that the catalogue response has no costs.
