@@ -110,3 +110,15 @@ One entry per backlog task, appended to the end of this file by `/finish-task` o
 - Open `npm run dev` in a browser: "0 of 40 swatches" and "Add a fabric and its colours." (Claude checked with headless Chrome).
 - In development each request shows twice in the server log, because React runs start-up effects twice there only.
 **Human review:** Named the left column "Job data" and asked for a clear message when the app cannot reach the API, and updated SPEC §7 and §8 for that. Decided to leave keeping the catalogue until S2.2. Added wireframes for the three screen states, agreed the changes to match them with the SPEC, and pointed to them from CLAUDE.md and SPEC §7. Checked that the page shows "0 of 40 swatches" in the browser
+
+## 2026-12-15 · S1.5 Continuous integration
+**Asked:** Add a GitHub Actions workflow that runs lint, typecheck, tests and build on every push and pull request.
+**Produced:**
+- `.github/workflows/ci.yml`: one job, "Lint, typecheck, test and build", on Ubuntu: checkout, Node setup with the npm cache, `npm ci`, then the four checks in order.
+- Node 26 pinned and read-only permissions (`contents: read`), both agreed; `actions/checkout@v7` and `actions/setup-node@v7`, the current majors.
+- Rehearsed the steps on a clean copy before the push; the first run on GitHub (commit bd23d46) passed.
+- Explained Vercel's Deployment Checks, which hold a production deployment until this job passes; optional, set up in Vercel by the human.
+**Verify before trusting:**
+- The Actions tab shows the run for the latest push in green.
+- If Deployment Checks are on, a push with a failing test does not reach the live address.
+**Human review:** Chose Node 26 and read-only permissions for the workflow. Pushed the workflow and checked that the run passed in the GitHub Actions tab. Set up Vercel's Deployment Checks with the "Lint, typecheck, test and build" job, so a deployment waits for the checks to pass before it goes live.
